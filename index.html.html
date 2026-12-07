@@ -1,0 +1,2822 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CourtPlan — Gestión Escuela de Tenis</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js no bloqueante para explicaciones 3D interactivas -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            courtBlue: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+              800: '#1e3a8a',
+              900: '#0f172a',
+            },
+            tennisLime: {
+              400: '#a3e635',
+              500: '#84cc16',
+              600: '#65a30d',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    canvas { touch-action: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-100 text-slate-900">
+
+  <!-- ========================================================= -->
+  <!-- HEADER Y NAVEGACIÓN PRINCIPAL                             -->
+  <!-- ========================================================= -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white border-b border-slate-800 shadow-lg">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6">
+      <div class="flex items-center justify-between h-14 sm:h-16 gap-2">
+        <!-- Marca -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-tennisLime-400 to-tennisLime-600 flex items-center justify-center shadow-md shrink-0">
+            <svg class="w-5 h-5 text-slate-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M5.6 5.6c2.8 2.8 2.8 10 0 12.8"></path>
+              <path d="M18.4 5.6c-2.8 2.8-2.8 10 0 12.8"></path>
+            </svg>
+          </div>
+          <div class="truncate">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight truncate">
+              Court<span class="text-tennisLime-400">Plan</span>
+            </h1>
+            <p class="text-[11px] text-slate-400 font-medium leading-tight truncate">Gestión Escuela de Tenis</p>
+          </div>
+        </div>
+
+        <!-- Botones Backup JSON y Restablecer -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-export-json" type="button" title="Exportar copia de seguridad JSON" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+            <span>⬇</span><span class="hidden sm:inline">Exportar</span>
+          </button>
+          <label title="Importar copia de seguridad JSON" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer transition">
+            <span>⬆</span><span class="hidden sm:inline">Importar</span>
+            <input id="input-import-json" type="file" accept=".json" class="hidden" />
+          </label>
+          <button id="btn-reset-factory" type="button" title="Restablecer datos de fábrica" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-red-950/70 hover:bg-red-900 border border-red-800/70 text-xs font-semibold text-red-200 transition">
+            <span>↺</span><span class="hidden md:inline">Restablecer</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de 4 Pestañas -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5 -mx-1 px-1" aria-label="Navegación principal">
+        <button type="button" data-tab="horarios" class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all bg-courtBlue-600 text-white shadow-sm">
+          📅 Horarios y Grupos
+        </button>
+        <button type="button" data-tab="biblioteca" class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+          🧊 Biblioteca y Vídeos 3D
+        </button>
+        <button type="button" data-tab="registro" class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+          ✅ Registro Diario
+        </button>
+        <button type="button" data-tab="pizarra" class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+          🎯 Pizarra Táctica
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- CONTENIDO PRINCIPAL                                       -->
+  <!-- ========================================================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- ======================================================= -->
+    <!-- PESTAÑA 1: HORARIOS Y GRUPOS                            -->
+    <!-- ======================================================= -->
+    <section id="tab-horarios" class="tab-panel space-y-4">
+
+      <!-- Panel Desplegable: Cuadrante de Monitores (50h) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <button id="toggle-monitors-card" type="button" class="w-full px-4 py-3 flex items-center justify-between bg-gradient-to-r from-slate-900 to-courtBlue-800 text-white hover:opacity-95 transition">
+          <div class="flex items-center gap-2.5 text-left">
+            <span class="w-9 h-9 rounded-xl bg-tennisLime-400/20 text-tennisLime-400 flex items-center justify-center text-xs font-black shrink-0">50h</span>
+            <div>
+              <h2 class="text-sm sm:text-base font-bold leading-tight">Cuadrante de Monitores (50h semanales)</h2>
+              <p class="text-[11px] text-slate-300">Darío (26h) · David (8h) · Guillem (7h) · Hugo (7h) · Daniel (2h)</p>
+            </div>
+          </div>
+          <span id="monitors-chevron" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white/10 shrink-0">Ver detalle ▾</span>
+        </button>
+        <div id="monitors-detail-body" class="hidden p-4 bg-slate-50 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+      </div>
+
+      <!-- Barra de Días, Filtro Monitor y Buscador -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="day-selector" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+          <button id="btn-open-new-group" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-courtBlue-600 hover:bg-courtBlue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition shrink-0">
+            + Nuevo Grupo
+          </button>
+        </div>
+
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2.5 border-t border-slate-100">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider mr-1 shrink-0">Monitor:</span>
+            <div id="monitor-filter-bar" class="flex items-center gap-1.5"></div>
+          </div>
+
+          <div class="relative w-full md:w-80">
+            <input id="global-schedule-search" type="text" placeholder="Buscar alumno, grupo o nivel..." class="w-full pl-3.5 pr-8 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-courtBlue-500 focus:bg-white transition" />
+            <button id="clear-schedule-search" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contexto del día -->
+      <div id="schedule-context-bar" class="flex flex-wrap items-center justify-between gap-2 px-1"></div>
+
+      <!-- Grid de Grupos -->
+      <div id="schedule-content" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- PESTAÑA 2: BIBLIOTECA Y VÍDEOS 3D                       -->
+    <!-- ======================================================= -->
+    <section id="tab-biblioteca" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Biblioteca de Ejercicios y Vídeos 3D</h2>
+            <p id="biblioteca-subtitle" class="text-xs text-slate-500">Animaciones 2D en todos los ejercicios y motor 3D interactivo para los 6 más exigentes</p>
+          </div>
+          <button id="btn-open-new-exercise" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-tennisLime-400 text-xs sm:text-sm font-bold shadow-sm transition">
+            + Nuevo Ejercicio
+          </button>
+        </div>
+
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-2.5 border-t border-slate-100">
+          <div id="exercise-category-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-filter-3d-only" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-courtBlue-200 bg-courtBlue-50 text-courtBlue-700 hover:bg-courtBlue-100 transition">
+              🧊 Solo 3D
+            </button>
+            <select id="exercise-level-filter" class="px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-xl bg-slate-50 font-medium">
+              <option value="Todos">Todos los niveles</option>
+              <option value="Iniciación">Iniciación</option>
+              <option value="Medio">Medio</option>
+              <option value="Alto / Competición">Alto / Competición</option>
+            </select>
+            <input id="exercise-search" type="text" placeholder="Buscar ejercicio..." class="w-full sm:w-52 px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-xl bg-slate-50" />
+          </div>
+        </div>
+      </div>
+
+      <div id="exercises-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- PESTAÑA 3: REGISTRO DIARIO                              -->
+    <!-- ======================================================= -->
+    <section id="tab-registro" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Formulario -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm h-fit">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Registrar Sesión</h2>
+              <p class="text-xs text-slate-500">Asistencia rápida y ejercicios trabajados</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-tennisLime-400/20 text-slate-800 text-xs font-extrabold">Pie de pista</span>
+          </div>
+
+          <form id="session-form" class="space-y-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="reg-date" class="block text-xs font-bold text-slate-600 mb-1">Fecha</label>
+                <input id="reg-date" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:ring-2 focus:ring-courtBlue-500 focus:outline-none" />
+              </div>
+              <div>
+                <label for="reg-day" class="block text-xs font-bold text-slate-600 mb-1">Día</label>
+                <select id="reg-day" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:ring-2 focus:ring-courtBlue-500 focus:outline-none">
+                  <option value="Lunes">Lunes</option>
+                  <option value="Martes">Martes</option>
+                  <option value="Miércoles">Miércoles</option>
+                  <option value="Jueves">Jueves</option>
+                  <option value="Viernes">Viernes</option>
+                  <option value="Sábado">Sábado</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="reg-group" class="block text-xs font-bold text-slate-600 mb-1">Grupo</label>
+              <select id="reg-group" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:ring-2 focus:ring-courtBlue-500 focus:outline-none"></select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="reg-monitor" class="block text-xs font-bold text-slate-600 mb-1">Monitor</label>
+                <select id="reg-monitor" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:ring-2 focus:ring-courtBlue-500 focus:outline-none">
+                  <option value="Darío">Darío</option>
+                  <option value="David">David</option>
+                  <option value="Guillem">Guillem</option>
+                  <option value="Hugo">Hugo</option>
+                  <option value="Daniel">Daniel</option>
+                </select>
+              </div>
+              <div>
+                <label for="reg-court" class="block text-xs font-bold text-slate-600 mb-1">Pista</label>
+                <select id="reg-court" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:ring-2 focus:ring-courtBlue-500 focus:outline-none">
+                  <option value="Pista 1">Pista 1</option>
+                  <option value="Pista 2">Pista 2</option>
+                  <option value="Pista 3">Pista 3</option>
+                  <option value="Frontón">Frontón</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Asistencia -->
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-700">Asistencia rápida</span>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="btn-att-all" class="text-[11px] font-bold text-courtBlue-600 hover:underline">Todos</button>
+                  <span class="text-slate-300">|</span>
+                  <button type="button" id="btn-att-none" class="text-[11px] font-semibold text-slate-500 hover:underline">Ninguno</button>
+                </div>
+              </div>
+              <div id="reg-attendance-list" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div>
+              <label for="reg-objective" class="block text-xs font-bold text-slate-600 mb-1">Objetivo de la sesión</label>
+              <input id="reg-objective" type="text" required placeholder="Ej. Consistencia de revés + subida a volea" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:ring-2 focus:ring-courtBlue-500 focus:outline-none" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <label class="block text-xs font-bold text-slate-600">Ejercicios trabajados</label>
+                <input id="reg-ex-search" type="text" placeholder="Filtrar ejercicios..." class="w-40 px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-courtBlue-500" />
+              </div>
+              <div id="reg-exercises-picker" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200"></div>
+            </div>
+
+            <div>
+              <label for="reg-notes" class="block text-xs font-bold text-slate-600 mb-1">Notas de la sesión</label>
+              <textarea id="reg-notes" rows="2" placeholder="Sensaciones, progresos o puntos a repetir..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:ring-2 focus:ring-courtBlue-500 focus:outline-none"></textarea>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-courtBlue-600 hover:bg-courtBlue-700 text-white font-bold text-sm shadow-sm transition">
+              Guardar Sesión
+            </button>
+          </form>
+        </div>
+
+        <!-- Historial -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-center justify-between gap-3 mb-3">
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Historial de Sesiones</h2>
+              <span id="sessions-count-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">0 sesiones</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <select id="hist-filter-day" class="px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-slate-50">
+                <option value="Todos">Todos los días</option>
+                <option value="Lunes">Lunes</option>
+                <option value="Martes">Martes</option>
+                <option value="Miércoles">Miércoles</option>
+                <option value="Jueves">Jueves</option>
+                <option value="Viernes">Viernes</option>
+                <option value="Sábado">Sábado</option>
+              </select>
+              <select id="hist-filter-monitor" class="px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-slate-50">
+                <option value="Todos">Todos los monitores</option>
+                <option value="Darío">Darío</option>
+                <option value="David">David</option>
+                <option value="Guillem">Guillem</option>
+                <option value="Hugo">Hugo</option>
+                <option value="Daniel">Daniel</option>
+              </select>
+              <input id="hist-filter-search" type="text" placeholder="Filtrar grupo u objetivo..." class="px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-slate-50" />
+            </div>
+          </div>
+          <div id="sessions-history-list" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- PESTAÑA 4: PIZARRA TÁCTICA                              -->
+    <!-- ======================================================= -->
+    <section id="tab-pizarra" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Pizarra Táctica Interactiva</h2>
+            <p class="text-xs text-slate-500">Arrastra fichas o dibuja trayectorias de bola (azul) y movimiento (amarillo)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="preset-invertida" type="button" class="px-3 py-1.5 rounded-xl bg-courtBlue-50 hover:bg-courtBlue-100 text-courtBlue-800 border border-courtBlue-200 text-xs font-bold transition">
+              Jugada 1: Derecha + Revés + Invertida
+            </button>
+            <button id="preset-volea" type="button" class="px-3 py-1.5 rounded-xl bg-lime-50 hover:bg-lime-100 text-lime-800 border border-lime-300 text-xs font-bold transition">
+              Jugada 2: Ataque + Subida a Red
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+          <button type="button" data-tool="move" class="board-tool-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white transition">✋ Mover fichas</button>
+          <button type="button" data-tool="ball" class="board-tool-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition">↗ Flecha Bola</button>
+          <button type="button" data-tool="run" class="board-tool-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-amber-50 hover:text-amber-700 transition">⇢ Movimiento</button>
+          <div class="h-5 w-px bg-slate-200 mx-1 hidden sm:block"></div>
+          <button id="btn-add-player" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-courtBlue-50 text-courtBlue-800 hover:bg-courtBlue-100 transition">+ Jugador</button>
+          <button id="btn-add-coach" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-orange-50 text-orange-800 hover:bg-orange-100 transition">+ Entrenador</button>
+          <button id="btn-add-cone" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 hover:bg-amber-100 transition">+ Cono</button>
+          <button id="btn-add-hoop" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-purple-50 text-purple-800 hover:bg-purple-100 transition">+ Aro</button>
+          <div class="flex-1"></div>
+          <button id="btn-undo-arrow" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">↩ Deshacer</button>
+          <button id="btn-clear-arrows" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">🧹 Borrar flechas</button>
+          <button id="btn-clear-board" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-red-50 text-red-700 hover:bg-red-100 transition">🗑 Limpiar todo</button>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 rounded-2xl p-3 sm:p-5 shadow-md flex justify-center">
+        <div class="w-full max-w-lg">
+          <canvas id="tactical-board-canvas" class="w-full rounded-xl shadow-inner bg-emerald-800 block"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: REPRODUCTOR DE EJERCICIO (2D + 3D INTERACTIVO)     -->
+  <!-- ========================================================= -->
+  <div id="modal-player" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-slate-900 text-white rounded-2xl border border-slate-700 max-w-5xl w-full shadow-2xl overflow-hidden my-auto">
+      <!-- Cabecera -->
+      <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span id="player-badge-3d" class="hidden px-2 py-0.5 rounded-md bg-tennisLime-400 text-slate-950 text-[10px] font-black uppercase tracking-wider">🧊 3D Interactivo</span>
+            <span id="player-cat-badge" class="px-2 py-0.5 rounded-md bg-courtBlue-600/40 text-blue-200 text-[10px] font-bold"></span>
+          </div>
+          <h3 id="player-title" class="text-sm sm:text-lg font-extrabold truncate mt-0.5"></h3>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <div id="player-mode-switch" class="hidden flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700">
+            <button id="btn-mode-3d" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-tennisLime-400 text-slate-950 transition">Vista 3D</button>
+            <button id="btn-mode-2d" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">Vista 2D</button>
+          </div>
+          <button id="btn-close-player" type="button" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold">✕</button>
+        </div>
+      </div>
+
+      <!-- Cuerpo -->
+      <div class="grid grid-cols-1 lg:grid-cols-12">
+        <!-- Visor -->
+        <div class="lg:col-span-8 bg-slate-950 relative flex flex-col">
+          <div id="viewport-3d-wrapper" class="relative w-full h-[300px] sm:h-[400px] hidden">
+            <div id="viewport-3d" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+            <div class="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none">
+              <div class="flex flex-wrap gap-1 pointer-events-auto">
+                <button type="button" data-cam="tv" class="cam-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900/90 text-tennisLime-400 border border-tennisLime-400/50 backdrop-blur">TV</button>
+                <button type="button" data-cam="behind" class="cam-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900/80 text-slate-200 border border-slate-700 backdrop-blur">Detrás Jugador</button>
+                <button type="button" data-cam="side" class="cam-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900/80 text-slate-200 border border-slate-700 backdrop-blur">Lateral</button>
+                <button type="button" data-cam="top" class="cam-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900/80 text-slate-200 border border-slate-700 backdrop-blur">Aérea</button>
+              </div>
+              <div class="flex items-center gap-1 pointer-events-auto">
+                <button id="btn-3d-zoom-in" type="button" class="w-7 h-7 rounded-lg bg-slate-900/85 border border-slate-700 text-white font-bold text-xs hover:bg-slate-800">+</button>
+                <button id="btn-3d-zoom-out" type="button" class="w-7 h-7 rounded-lg bg-slate-900/85 border border-slate-700 text-white font-bold text-xs hover:bg-slate-800">−</button>
+              </div>
+            </div>
+            <div class="absolute bottom-2 left-3 text-[10px] text-slate-300/80 bg-slate-900/60 px-2 py-0.5 rounded-md pointer-events-none">
+              Arrastra para rotar 360° · Rueda o +/- para zoom
+            </div>
+          </div>
+
+          <div id="viewport-2d-wrapper" class="relative w-full h-[300px] sm:h-[400px] flex items-center justify-center bg-slate-950 p-2">
+            <canvas id="canvas-2d-anim" class="max-w-full max-h-full rounded-xl shadow-lg"></canvas>
+          </div>
+
+          <!-- Subtítulo Táctico -->
+          <div class="px-4 py-2.5 bg-courtBlue-900/90 border-t border-slate-800 flex items-center gap-2.5">
+            <span id="player-step-badge" class="px-2 py-0.5 rounded-md bg-tennisLime-400 text-slate-950 text-[11px] font-black shrink-0">FASE 1</span>
+            <p id="player-subtitle" class="text-xs sm:text-sm font-semibold text-white leading-snug"></p>
+          </div>
+
+          <!-- Controles -->
+          <div class="px-4 py-3 bg-slate-900 border-t border-slate-800 space-y-2">
+            <input id="player-scrubber" type="range" min="0" max="1000" value="0" class="w-full accent-tennisLime-400 cursor-pointer h-1.5 bg-slate-700 rounded-lg" />
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button id="btn-play-pause" type="button" class="px-3.5 py-1.5 rounded-xl bg-tennisLime-400 hover:bg-tennisLime-500 text-slate-950 font-extrabold text-xs transition">⏸ Pausa</button>
+                <button id="btn-restart-anim" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition">↺ Reiniciar</button>
+              </div>
+              <div class="flex items-center gap-1">
+                <span class="text-[11px] text-slate-400 mr-1 hidden sm:inline">Velocidad:</span>
+                <button type="button" data-speed="0.5" class="speed-btn px-2 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">0.5x</button>
+                <button type="button" data-speed="1" class="speed-btn px-2 py-1 rounded-lg text-xs font-bold bg-courtBlue-600 text-white">1x</button>
+                <button type="button" data-speed="1.5" class="speed-btn px-2 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">1.5x</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ficha Completa -->
+        <div class="lg:col-span-4 p-4 bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 space-y-3 max-h-[380px] lg:max-h-[520px] overflow-y-auto">
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <span id="player-meta-level" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-semibold"></span>
+            <span id="player-meta-dur" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-semibold"></span>
+            <span id="player-meta-players" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-semibold"></span>
+          </div>
+          <div>
+            <h4 class="text-[11px] font-bold uppercase tracking-wider text-blue-400 mb-1">Objetivos</h4>
+            <p id="player-objectives" class="text-xs text-slate-300 leading-relaxed"></p>
+          </div>
+          <div>
+            <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Organización</h4>
+            <p id="player-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+          </div>
+          <div>
+            <h4 class="text-[11px] font-bold uppercase tracking-wider text-tennisLime-400 mb-1">Puntos Clave</h4>
+            <ul id="player-tips" class="space-y-1 text-xs text-slate-200"></ul>
+          </div>
+          <div id="player-variants-wrap">
+            <h4 class="text-[11px] font-bold uppercase tracking-wider text-amber-400 mb-1">Variantes</h4>
+            <p id="player-variants" class="text-xs text-slate-300 leading-relaxed"></p>
+          </div>
+          <div id="player-ext-video-wrap" class="hidden pt-2 border-t border-slate-800">
+            <a id="player-ext-video" href="#" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-courtBlue-600 hover:bg-courtBlue-700 text-white text-xs font-bold transition">
+              Abrir vídeo externo ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODALES AUXILIARES                                        -->
+  <!-- ========================================================= -->
+  <!-- Copiar alumnos -->
+  <div id="modal-copy-students" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Copiar alumnos desde otro grupo</h3>
+        <button type="button" data-close-modal="modal-copy-students" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
+      </div>
+      <p id="copy-target-label" class="text-xs text-slate-500"></p>
+      <div>
+        <label for="copy-source-select" class="block text-xs font-bold text-slate-600 mb-1">Grupo origen</label>
+        <select id="copy-source-select" class="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl bg-slate-50"></select>
+      </div>
+      <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+        <input id="copy-replace-check" type="checkbox" class="rounded text-courtBlue-600" />
+        <span>Reemplazar lista actual (si no, se añaden sin duplicar)</span>
+      </label>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" data-close-modal="modal-copy-students" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Cancelar</button>
+        <button id="btn-confirm-copy-students" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-courtBlue-600 text-white hover:bg-courtBlue-700">Copiar alumnos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nota de alumno -->
+  <div id="modal-student-note" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="student-note-title" class="text-base font-extrabold text-slate-900">Nota del alumno</h3>
+        <button type="button" data-close-modal="modal-student-note" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
+      </div>
+      <div>
+        <label for="student-note-input" class="block text-xs font-bold text-slate-600 mb-1">Nota rápida (ej. zurdo, federado, mejorar revés)</label>
+        <input id="student-note-input" type="text" placeholder="Escribe una nota..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-courtBlue-500" />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-close-modal="modal-student-note" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Cancelar</button>
+        <button id="btn-save-student-note" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-courtBlue-600 text-white hover:bg-courtBlue-700">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Editar / Crear Grupo -->
+  <div id="modal-edit-group" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-group-title" class="text-base font-extrabold text-slate-900">Editar Grupo</h3>
+        <button type="button" data-close-modal="modal-edit-group" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
+      </div>
+      <form id="group-edit-form" class="space-y-3">
+        <input type="hidden" id="edit-group-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="edit-group-day" class="block text-xs font-bold text-slate-600 mb-1">Día</label>
+            <select id="edit-group-day" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50">
+              <option value="Lunes">Lunes</option>
+              <option value="Martes">Martes</option>
+              <option value="Miércoles">Miércoles</option>
+              <option value="Jueves">Jueves</option>
+              <option value="Viernes">Viernes</option>
+              <option value="Sábado">Sábado</option>
+            </select>
+          </div>
+          <div>
+            <label for="edit-group-time" class="block text-xs font-bold text-slate-600 mb-1">Horario</label>
+            <input id="edit-group-time" type="text" required placeholder="Ej. 17:00-18:00" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50" />
+          </div>
+        </div>
+        <div>
+          <label for="edit-group-name" class="block text-xs font-bold text-slate-600 mb-1">Nombre del grupo</label>
+          <input id="edit-group-name" type="text" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="edit-group-monitors" class="block text-xs font-bold text-slate-600 mb-1">Monitores</label>
+            <input id="edit-group-monitors" type="text" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50" />
+          </div>
+          <div>
+            <label for="edit-group-court" class="block text-xs font-bold text-slate-600 mb-1">Pista (opcional)</label>
+            <input id="edit-group-court" type="text" placeholder="Ej. Pista 1" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="edit-group-level" class="block text-xs font-bold text-slate-600 mb-1">Nivel</label>
+            <input id="edit-group-level" type="text" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50" />
+          </div>
+          <div>
+            <label for="edit-group-capacity" class="block text-xs font-bold text-slate-600 mb-1">Cupo referencia</label>
+            <input id="edit-group-capacity" type="number" min="1" max="30" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50" />
+          </div>
+        </div>
+        <div>
+          <label for="edit-group-dynamics" class="block text-xs font-bold text-slate-600 mb-1">Dinámica habitual</label>
+          <textarea id="edit-group-dynamics" rows="3" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50"></textarea>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="btn-delete-group" class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-red-50 text-red-700 hover:bg-red-100">Eliminar</button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" data-close-modal="modal-edit-group" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-courtBlue-600 text-white hover:bg-courtBlue-700">Guardar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Nuevo Ejercicio -->
+  <div id="modal-new-exercise" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Añadir Ejercicio a la Biblioteca</h3>
+        <button type="button" data-close-modal="modal-new-exercise" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
+      </div>
+      <form id="new-exercise-form" class="space-y-3">
+        <div>
+          <label for="ex-title" class="block text-xs font-bold text-slate-600 mb-1">Título</label>
+          <input id="ex-title" type="text" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="ex-category" class="block text-xs font-bold text-slate-600 mb-1">Categoría</label>
+            <select id="ex-category" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50">
+              <option value="Cubos Técnicos">Cubos Técnicos</option>
+              <option value="Táctica/Jugadas">Táctica/Jugadas</option>
+              <option value="Minitenis">Minitenis</option>
+              <option value="Coordinación">Coordinación</option>
+              <option value="Juegos">Juegos</option>
+              <option value="Saque/Volea">Saque/Volea</option>
+            </select>
+          </div>
+          <div>
+            <label for="ex-level" class="block text-xs font-bold text-slate-600 mb-1">Nivel</label>
+            <select id="ex-level" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50">
+              <option value="Iniciación">Iniciación</option>
+              <option value="Medio">Medio</option>
+              <option value="Alto / Competición">Alto / Competición</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="ex-duration" class="block text-xs font-bold text-slate-600 mb-1">Duración</label>
+            <input id="ex-duration" type="text" value="15 min" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50" />
+          </div>
+          <div>
+            <label for="ex-players" class="block text-xs font-bold text-slate-600 mb-1">Jugadores</label>
+            <input id="ex-players" type="text" value="4-6 jugadores" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50" />
+          </div>
+        </div>
+        <div>
+          <label for="ex-template" class="block text-xs font-bold text-slate-600 mb-1">Animación 2D base</label>
+          <select id="ex-template" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50">
+            <option value="cubo_basico">Cubo Técnico</option>
+            <option value="peloteo_parando">Peloteo / Intercambio</option>
+            <option value="minitenis_estaciones">Minitenis / Redes</option>
+            <option value="relevos_slalom">Relevos / Conos</option>
+            <option value="la_rueda">Círculos / Rueda</option>
+            <option value="pasillo_esquiva">Pasillo / Esquiva</option>
+            <option value="fronton">Pared / Frontón</option>
+            <option value="tiro_aro">Lanzamientos / Aros</option>
+          </select>
+        </div>
+        <div>
+          <label for="ex-objectives" class="block text-xs font-bold text-slate-600 mb-1">Objetivos</label>
+          <input id="ex-objectives" type="text" placeholder="Ej. Mejorar control y desplazamiento..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50" />
+        </div>
+        <div>
+          <label for="ex-desc" class="block text-xs font-bold text-slate-600 mb-1">Organización / Descripción</label>
+          <textarea id="ex-desc" rows="3" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50"></textarea>
+        </div>
+        <div>
+          <label for="ex-variants" class="block text-xs font-bold text-slate-600 mb-1">Variantes (opcional)</label>
+          <input id="ex-variants" type="text" placeholder="Ej. Cambiar mano, añadir dianas..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50" />
+        </div>
+        <div>
+          <label for="ex-video" class="block text-xs font-bold text-slate-600 mb-1">Enlace a vídeo externo (opcional)</label>
+          <input id="ex-video" type="url" placeholder="https://..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modal-new-exercise" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-courtBlue-600 text-white hover:bg-courtBlue-700">Guardar Ejercicio</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Confirmar Restablecer Fábrica (sin window.confirm) -->
+  <div id="modal-reset-confirm" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-red-700">Restablecer datos de fábrica</h3>
+        <button type="button" data-close-modal="modal-reset-confirm" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+        Esto restaurará los horarios, grupos y la biblioteca original. Los alumnos añadidos y el historial de sesiones se borrarán (puedes exportar una copia JSON antes).
+      </p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" data-close-modal="modal-reset-confirm" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Cancelar</button>
+        <button id="btn-confirm-reset-factory" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 text-white hover:bg-red-700">Sí, restablecer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenedor de notificaciones Toast -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT COMPLETO (SEGURO Y SIN ERRORES DE SINTAXIS)    -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'courtplan_escuela_tenis_v3';
+      const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+      const MONITORS = ['Todos', 'Darío', 'David', 'Guillem', 'Hugo', 'Daniel'];
+
+      const MONITORS_SCHEDULE = [
+        { name: 'Darío', total: 26, slots: ['L 17-22', 'M 17-21', 'X 17-22', 'J 17-21', 'V 17-21', 'S 9-13'] },
+        { name: 'David', total: 8, slots: ['J 17-21', 'V 17-21'] },
+        { name: 'Guillem', total: 7, slots: ['L 17-21', 'X 17-20'] },
+        { name: 'Hugo', total: 7, slots: ['M 9-11', 'J 9-11', 'S 10-13'] },
+        { name: 'Daniel', total: 2, slots: ['M 17-19'] }
+      ];
+
+      // ---------------------------------------------------------
+      // DATOS INICIALES: GRUPOS SEMANALES COMPLETOS
+      // ---------------------------------------------------------
+      const DEFAULT_GROUPS = [
+        // LUNES
+        { id: 'lun-17', day: 'Lunes', time: '17:00-18:00', name: 'Niños 10-13 años', monitors: 'Darío + Guillem', court: '2 Pistas', level: 'Medio', capacity: null, dynamics: '20 min cubos técnicos (vuelta al centro; derecha + revés + invertida), peloteo parando bola, 15-20 min saques y puntos (2 vs 2 / El Rafa).', students: [] },
+        { id: 'lun-18', day: 'Lunes', time: '18:00-19:00', name: 'Chicos 14-16 años', monitors: 'Darío + Guillem', court: '2 Pistas', level: 'Mixto', capacity: null, dynamics: 'Cubos con variaciones (ataque, defensa, bola lateral) y dianas a conos.', students: [] },
+        { id: 'lun-19', day: 'Lunes', time: '19:00-20:00', name: 'Adultos técnico/físico', monitors: 'Darío + Guillem', court: '2 Pistas', level: 'Medio-Alto', capacity: null, dynamics: 'Entreno exigente, técnica, cubos específicos y carga física; puntos puntuales.', students: [] },
+        { id: 'lun-20', day: 'Lunes', time: '20:00-21:00', name: 'Adultos puntos', monitors: 'Darío + Guillem', court: '2 Pistas', level: 'Medio', capacity: null, dynamics: '10 min cubos + 45 min de puntos con algo de saque y volea.', students: [] },
+        { id: 'lun-21', day: 'Lunes', time: '21:00-22:00', name: 'Adultos liga/federados', monitors: 'Darío', court: 'Pista 1', level: 'Alto', capacity: null, dynamics: 'Peloteo estructurado, cubos de jugadas específicas (revés cruzado, invertida, derecha en carrera), volea, saque y juegos (angustias, rey).', students: [] },
+
+        // MARTES
+        { id: 'mar-09', day: 'Martes', time: '09:00-10:00', name: 'Adultos', monitors: 'Hugo', court: 'Pista 1', level: 'Alto', capacity: null, dynamics: 'Perfil similar a lunes 21h: peloteo, jugadas específicas, saque, volea y juegos de presión.', students: [] },
+        { id: 'mar-10', day: 'Martes', time: '10:00-11:00', name: 'Señores mayores / Adultos', monitors: 'Hugo', court: 'Pista 1', level: 'Iniciación', capacity: null, dynamics: 'Iniciación adaptada, cubos cómodos y control básico.', students: [] },
+        { id: 'mar-17-p1', day: 'Martes', time: '17:00-18:00', name: '1º-3º Primaria', monitors: 'Darío / Daniel', court: 'Pista 1', level: 'Iniciación', capacity: null, dynamics: 'Calentamiento activo (10 min), muchos cubos derecha/revés, juegos (cementerio, pilla-pilla, comecocos) y frontón.', students: [] },
+        { id: 'mar-17-p2', day: 'Martes', time: '17:00-18:00', name: '3º-4º ESO', monitors: 'Darío / Daniel', court: 'Pista 2', level: 'Medio', capacity: null, dynamics: 'Cubos específicos (defensa/ataque), ataque + volea, técnica de saque, puntos y angustias.', students: [] },
+        { id: 'mar-18', day: 'Martes', time: '18:00-19:00', name: 'Grupo mixto 2 pistas', monitors: 'Darío + Daniel', court: '2 Pistas', level: 'Iniciación/bajo', capacity: 8, dynamics: '8 alumnos de edades mixtas y nivel similar; muchos cubos, saques y puntos.', students: [] },
+        { id: 'mar-19', day: 'Martes', time: '19:00-21:00', name: 'Competición (2h)', monitors: 'Darío', court: '2 Pistas', level: 'Muy alto', capacity: 8, dynamics: '8 jugadores de competición; mucho peloteo y cubos muy específicos de jugadas.', students: [] },
+
+        // MIÉRCOLES
+        { id: 'mie-17', day: 'Miércoles', time: '17:00-18:00', name: 'Niños 10-13 años', monitors: 'Darío + Guillem', court: '2 Pistas', level: 'Medio', capacity: null, dynamics: 'Igual que lunes 17h: cubos técnicos, peloteo dirigido, saques y puntos.', students: [] },
+        { id: 'mie-18', day: 'Miércoles', time: '18:00-19:00', name: 'Chicos 14-16 + Chicos 15-17 años', monitors: 'Darío + Guillem', court: '2 Pistas', level: 'Mixto/Medio', capacity: null, dynamics: 'Grupo lunes 18h + grupo añadido 15-17 años; cubos con variaciones y dianas.', students: [] },
+        { id: 'mie-19', day: 'Miércoles', time: '19:00-21:00', name: 'Chicas 14-17 años federadas (2h)', monitors: 'Darío + Guillem (19-20) / Darío (20-21)', court: 'Pista 1', level: 'Alto', capacity: 5, dynamics: '5 alumnas federadas; juegan bien. Repiten el viernes de 19 a 21.', students: [] },
+        { id: 'mie-21', day: 'Miércoles', time: '21:00-22:00', name: 'Adultos liga/federados', monitors: 'Darío', court: 'Pista 1', level: 'Alto', capacity: null, dynamics: 'Mismo grupo que lunes 21h: peloteo, jugadas específicas, saque, volea y juegos.', students: [] },
+
+        // JUEVES
+        { id: 'jue-09', day: 'Jueves', time: '09:00-10:00', name: 'Adultos', monitors: 'Hugo', court: 'Pista 1', level: 'Alto', capacity: null, dynamics: 'Igual que martes 09:00.', students: [] },
+        { id: 'jue-10', day: 'Jueves', time: '10:00-11:00', name: 'Señores mayores / Adultos', monitors: 'Hugo', court: 'Pista 1', level: 'Iniciación', capacity: null, dynamics: 'Igual que martes 10:00.', students: [] },
+        { id: 'jue-17-p1', day: 'Jueves', time: '17:00-18:00', name: '1º-3º Primaria', monitors: 'Darío / David', court: 'Pista 1', level: 'Iniciación', capacity: null, dynamics: 'Igual que martes 17:00 P1: calentamiento, cubos, juegos y frontón.', students: [] },
+        { id: 'jue-17-p2', day: 'Jueves', time: '17:00-18:00', name: '3º-4º ESO', monitors: 'Darío / David', court: 'Pista 2', level: 'Medio', capacity: null, dynamics: 'Igual que martes 17:00 P2: cubos específicos, ataque + volea, saque y puntos.', students: [] },
+        { id: 'jue-18', day: 'Jueves', time: '18:00-19:00', name: 'Grupo mixto 2 pistas', monitors: 'Darío + David', court: '2 Pistas', level: 'Iniciación/bajo', capacity: 8, dynamics: 'Igual que martes 18:00: 8 alumnos, muchos cubos, saques y puntos.', students: [] },
+        { id: 'jue-19', day: 'Jueves', time: '19:00-20:00', name: 'Adultos técnico/físico', monitors: 'Darío + David', court: '2 Pistas', level: 'Medio-Alto', capacity: null, dynamics: 'Igual que lunes 19:00: entreno técnico exigente y carga física.', students: [] },
+        { id: 'jue-20', day: 'Jueves', time: '20:00-21:00', name: 'Adultos puntos', monitors: 'Darío + David', court: '2 Pistas', level: 'Medio', capacity: null, dynamics: 'Igual que lunes 20:00: 10 min cubos + 45 min puntos con saque/volea.', students: [] },
+
+        // VIERNES
+        { id: 'vie-17', day: 'Viernes', time: '17:00-18:00', name: 'Niños 10-13 años', monitors: 'Darío + David', court: '2 Pistas', level: 'Medio', capacity: null, dynamics: 'Perfil lunes 17h; repiten el sábado a las 12:00.', students: [] },
+        { id: 'vie-18', day: 'Viernes', time: '18:00-19:00', name: 'Chicos 15-17 años', monitors: 'Darío + David', court: '2 Pistas', level: 'Medio', capacity: null, dynamics: 'Grupo de mayor nivel del miércoles 18h: cubos con variaciones y juego dirigido.', students: [] },
+        { id: 'vie-19', day: 'Viernes', time: '19:00-21:00', name: 'Federados 14-17 años (2h)', monitors: 'Darío + David', court: '2 Pistas', level: 'Alto', capacity: 6, dynamics: '6 alumnos federados (las 5 chicas del miércoles + 1 chico de 14 años).', students: [] },
+
+        // SÁBADO
+        { id: 'sab-09', day: 'Sábado', time: '09:00-11:00', name: 'Chavales 17-20 años competición buen ranking (2h)', monitors: 'Darío', court: 'Pista 1', level: 'Muy alto', capacity: null, dynamics: 'Competición alto rendimiento, peloteo intenso y patrones tácticos.', students: [] },
+        { id: 'sab-10', day: 'Sábado', time: '10:00-11:00', name: 'Pádel', monitors: 'Hugo', court: 'Pádel', level: 'Mixto', capacity: null, dynamics: 'Clase de pádel en paralelo.', students: [] },
+        { id: 'sab-11-p1', day: 'Sábado', time: '11:00-12:00', name: 'Niños 5-6 años', monitors: 'Darío / Hugo', court: 'Pista 1', level: 'Iniciación', capacity: null, dynamics: 'Psicomotricidad, juegos con y sin raqueta, lanzamientos y coordinación.', students: [] },
+        { id: 'sab-11-p2', day: 'Sábado', time: '11:00-12:00', name: 'Chicos 14-15 años flojitos', monitors: 'Darío / Hugo', court: 'Pista 2', level: 'Bajo/mixto', capacity: null, dynamics: 'Se salvan 2 o 3; el resto necesitan muchos cubos y mucha técnica.', students: [] },
+        { id: 'sab-12', day: 'Sábado', time: '12:00-13:00', name: 'Niños 10-13 años', monitors: 'Darío + Hugo', court: '2 Pistas', level: 'Medio', capacity: null, dynamics: 'Los mismos del viernes 17:00.', students: [] }
+      ];
+
+      // ---------------------------------------------------------
+      // BIBLIOTECA COMPLETA: 12 ORIGINALES (6 CON 3D) + 32 DEL MANUAL
+      // ---------------------------------------------------------
+      const DEFAULT_EXERCISES = [
+        // --- 6 ORIGINALES CON MOTOR 3D INTERACTIVO ---
+        {
+          id: 'ex-1', has3D: true, animKey: 'cubo_invertida',
+          title: 'Cubos Derecha + Revés + Invertida con vuelta al centro',
+          category: 'Cubos Técnicos', level: 'Medio', duration: '20 min', players: '4-6 jugadores', video: '',
+          objectives: 'Automatizar la recuperación al centro tras cada golpe y el ajuste de pies para ejecutar la derecha invertida.',
+          desc: 'Series de 10-12 bolas lanzadas a mano desde el cubo obligando a pasar por el cono central después de cada golpe: derecha, revés y derecha invertida.',
+          tips: ['Vuelve siempre al centro con pasos laterales (shuffle).', 'Rodea la bola con pasos cortos antes de la derecha invertida.', 'Terminación completa por encima del hombro.'],
+          variants: 'Aumentar velocidad de lanzamiento o exigir cruzar la derecha invertida hacia un cono.'
+        },
+        {
+          id: 'ex-2', has3D: true, animKey: 'triangulo_lectura',
+          title: 'Triángulo de lectura: Ataque / Defensa / Lateral + Dianas',
+          category: 'Cubos Técnicos', level: 'Medio', duration: '20 min', players: '4-6 jugadores', video: '',
+          objectives: 'Diferenciar intención táctica según la profundidad de la bola: desplazar, atacar corto y defender alto.',
+          desc: 'Tres bolas consecutivas desde el cubo: 1) bola lateral exigente, 2) bola corta de ataque buscando derribar el cono, 3) bola profunda de defensa con paso atrás.',
+          tips: ['En el ataque entra dentro de pista y busca trayectoria tensa.', 'En defensa da altura sobre la red para ganar tiempo de recuperación.', 'Regula la exigencia según el nivel en grupos mixtos.'],
+          variants: 'Sumar puntos extra al tocar los conos objetivo.'
+        },
+        {
+          id: 'ex-3', has3D: true, animKey: 'patron_competicion',
+          title: 'Patrón Competición: Revés Cruzado + Invertida + Derecha en Carrera',
+          category: 'Táctica/Jugadas', level: 'Alto / Competición', duration: '15 min', players: '4-6 jugadores', video: '',
+          objectives: 'Automatizar un patrón real de construcción de punto en competición.',
+          desc: 'Secuencia completa: 2 reveses cruzados profundos para fijar al rival, ajuste de pies para derecha invertida agresiva abriendo pista y derecha en carrera definitiva al espacio libre.',
+          tips: ['Mantén peso y profundidad en los dos reveses iniciales.', 'Acelera el brazo en la invertida para abrir ángulo.', 'Recupera el equilibrio rápido antes de salir a la derecha en carrera.'],
+          variants: 'Terminar la secuencia subiendo a definir con volea.'
+        },
+        {
+          id: 'ex-4', has3D: true, animKey: 'ataque_volea',
+          title: 'Cubos Intensivos: Esquina a Esquina + Subida a Volea',
+          category: 'Cubos Técnicos', level: 'Alto / Competición', duration: '20 min', players: '4-6 jugadores', video: '',
+          objectives: 'Trabajar resistencia específica, técnica bajo fatiga y transición ofensiva a la red.',
+          desc: 'Series exigentes de 6-8 bolas alternando esquinas a ritmo alto, rematando con una bola corta de aproximación y definición firme con volea en la red.',
+          tips: ['Mantén las piernas bajas en los desplazamientos largos.', 'Haz split-step obligatorio justo antes de la volea.', 'Volea delante del cuerpo sin muñequeo excesivo.'],
+          variants: 'Añadir un remate (smash) final tras la volea.'
+        },
+        {
+          id: 'ex-5', has3D: true, animKey: 'saque_primera',
+          title: 'Saque Dirigido + 1ª Bola de Ataque',
+          category: 'Saque/Volea', level: 'Alto / Competición', duration: '15 min', players: '4-6 jugadores', video: '',
+          objectives: 'Dominar las 3 primeras bolas del punto en situación real de partido.',
+          desc: 'El sacador elige zona (a la T o abierto) para forzar un resto corto y atacar inmediatamente el espacio libre con la primera derecha.',
+          tips: ['Lanzamiento de bola consistente delante del hombro.', 'Recupera el equilibrio tras caer del saque esperando el resto.', 'Busca el lado contrario al que abriste con el servicio.'],
+          variants: 'Puntuar doble si el sacador gana el punto en menos de 4 golpes.'
+        },
+        {
+          id: 'ex-6', has3D: true, animKey: 'angustias',
+          title: 'Angustias (Presión Constante)',
+          category: 'Juegos', level: 'Alto / Competición', duration: '20 min', players: '4-8 jugadores', video: '',
+          objectives: 'Entrenar la defensa, la toma de decisiones y la mentalidad bajo máxima fatiga.',
+          desc: 'Bolas encadenadas a ritmo alto desde el cubo hacia esquinas alternas y red. El jugador debe resistir sin cometer errores no forzados mientras el resto espera turno.',
+          tips: ['Prioriza meter bola profunda y alta cuando vayas forzado.', 'Respira entre golpes y no regales bolas a la red.', 'Mantén la intensidad hasta la última bola de la serie.'],
+          variants: 'Formato eliminación por fallos o suma de bolas seguidas metidas.'
+        },
+
+        // --- 6 ORIGINALES CON ANIMACIÓN 2D ---
+        {
+          id: 'ex-7', has3D: false, animKey: 'peloteo_parando',
+          title: 'Peloteo Parando la Bola',
+          category: 'Minitenis', level: 'Iniciación', duration: '10 min', players: '4-8 jugadores', video: '',
+          objectives: 'Activar pies, ajustar la distancia a la pelota y desarrollar tacto con la raqueta.',
+          desc: 'Intercambio en 3/4 de pista o fondo donde cada jugador amortigua y para la bola con las cuerdas antes de volver a lanzarla y golpear.',
+          tips: ['Ajusta con pasos pequeños antes de amortiguar.', 'Acompaña ligeramente hacia atrás con la raqueta para frenar la bola.', 'Ideal para calentar con niños de 10-13 años.'],
+          variants: 'Hacerlo solo de revés o alternando derecha y revés.'
+        },
+        {
+          id: 'ex-8', has3D: false, animKey: 'el_rafa',
+          title: 'El Rafa',
+          category: 'Juegos', level: 'Medio', duration: '15 min', players: '4-8 jugadores', video: '',
+          objectives: 'Mantener alta intensidad, trabajo en equipo y cierre divertido de clase.',
+          desc: 'Juego dinámico por equipos con rotaciones rápidas tras cada golpe o punto disputado para que nadie esté parado.',
+          tips: ['Sal rápido de la pista tras tu golpe para dar paso al compañero.', 'Anima al equipo y mantén el ritmo alto.', 'Perfecto para los últimos 15 minutos de sesión.'],
+          variants: 'Iniciar los puntos con saque real o añadir comodín.'
+        },
+        {
+          id: 'ex-9', has3D: false, animKey: 'rey_pista',
+          title: 'Rey de Pista',
+          category: 'Juegos', level: 'Alto / Competición', duration: '20 min', players: '4-8 jugadores', video: '',
+          objectives: 'Competir bajo presión gestionando el primer golpe del punto.',
+          desc: 'Un jugador o pareja defiende el lado del Rey mientras los aspirantes entran a disputar puntos rápidos (con saque o bola lanzada) para destronarlo.',
+          tips: ['Juega con margen de seguridad en el primer punto.', 'Si eres aspirante, entra concentrado desde el segundo cero.', 'Exige saque real en grupos avanzados.'],
+          variants: 'El Rey necesita ganar 2 puntos seguidos para sumar corona.'
+        },
+        {
+          id: 'ex-10', has3D: false, animKey: 'sube_baja',
+          title: 'Sube y Baja con Saque-Volea',
+          category: 'Saque/Volea', level: 'Medio', duration: '25 min', players: '8-12 jugadores', video: '',
+          objectives: 'Integrar el saque y la subida a la red en partidos cortos y dinámicos.',
+          desc: 'Mini-torneo por parejas entre 2 pistas en rondas de 7 minutos: ganadores suben a Pista 1 y perdedores bajan a Pista 2. Ganar punto con volea vale doble.',
+          tips: ['Máximo tiempo de juego real y variedad de rivales.', 'Agiliza los cambios de pista entre rondas.', 'Ideal para adultos de 20:00 a 21:00.'],
+          variants: 'Rotar parejas al finalizar cada ronda.'
+        },
+        {
+          id: 'ex-11', has3D: false, animKey: 'fronton',
+          title: 'Cubos Iniciación + Frontón / Pared',
+          category: 'Minitenis', level: 'Iniciación', duration: '15 min', players: '4-8 jugadores', video: '',
+          objectives: 'Desarrollar control básico de derecha y revés con ritmo propio.',
+          desc: 'Combinación de cubos sencillos de derecha/revés recogiendo bolas entre series y trabajo en pared/frontón cogiendo la pelota entre bote y bote.',
+          tips: ['Controla la fuerza para que la bola vuelva cómoda.', 'Usa la mano libre para equilibrar el golpe.', 'Mantén las rodillas flexionadas.'],
+          variants: 'Contar rachas de 5 derechas seguidas sin que se escape.'
+        },
+        {
+          id: 'ex-12', has3D: false, animKey: 'la_rueda',
+          title: 'Juegos sin raqueta: Pilla-pilla / Cementerio / Comecocos',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: '4-12 jugadores', video: '',
+          objectives: 'Activar la motricidad general, desplazamientos y diversión en niños pequeños.',
+          desc: 'Calentamiento activo o cierre de clase con juegos clásicos adaptados a las líneas de la pista de tenis (comecocos por las líneas, cementerio con bola blanda, pilla-pilla).',
+          tips: ['Delimita claramente el espacio de juego (cuadros de saque o media pista).', 'Fomenta cambios de dirección rápidos y seguros.', 'Ideal para 1º-3º Primaria y 5-6 años.'],
+          variants: 'Añadir raqueta con pelota en equilibrio para subir dificultad.'
+        },
+
+        // --- 32 EJERCICIOS Y JUEGOS DEL MANUAL DE INICIACIÓN ---
+        {
+          id: 'ex-13', has3D: false, animKey: 'minitenis_estaciones',
+          title: '1. Iniciación 6-9 años (Minitenis 11 pts + 4 golpes)',
+          category: 'Minitenis', level: 'Iniciación', duration: '10 min', players: '3-8 jugadores', video: '',
+          objectives: 'Distribuir a los alumnos para que estén todos ocupados e iniciarlos en la competición.',
+          desc: 'De 2 a 6 jugadores juegan un partido de minitenis a 11 puntos en campos situados desde la línea de fondo a la valla y en media pista en los cuadros de saque. Los demás alineados tras la línea de saque lanzan 4 golpes a la mano del profesor.',
+          tips: ['Aprender las reglas del juego y las líneas de la pista.', 'Dar más tickets a quienes lancen las 4 bolas a la mano del profesor con técnica correcta que a quienes ganen sus partidos.'],
+          variants: 'Rotar estaciones cada 3-4 minutos.'
+        },
+        {
+          id: 'ex-14', has3D: false, animKey: 'minitenis_estaciones',
+          title: '2. Iniciación 6-9 años (1 red)',
+          category: 'Minitenis', level: 'Iniciación', duration: '10 min', players: '4-8 jugadores', video: '',
+          objectives: 'Iniciar a los jugadores en la competición al mismo tiempo que reciben instrucción técnica.',
+          desc: 'De 2 a 4 jugadores juegan minitenis a 11 puntos (fondo a valla y cuadros de saque). Otros 2 juegan con Practice Hit o Fill & Drill. Otros 2 alineados tras la línea de saque lanzan 4 golpes a la mano del profesor.',
+          tips: ['Mantener a todos los alumnos activos simultáneamente.', 'Premiar con más tickets la imagen correcta de los golpes en los 4 lanzamientos.'],
+          variants: 'Alternar derecha y revés en la estación técnica.'
+        },
+        {
+          id: 'ex-15', has3D: false, animKey: 'minitenis_estaciones',
+          title: '3. Iniciación 6-9 años (2 redes)',
+          category: 'Minitenis', level: 'Iniciación', duration: '10 min', players: '4-8 jugadores', video: '',
+          objectives: 'Aprovechar toda la pista con 2 redes auxiliares combinando competición e instrucción técnica.',
+          desc: 'De 2 a 6 jugadores juegan minitenis a 11 puntos en campos de fondo a valla (con 2 redes) y en media pista. Los demás tras la línea de saque lanzan 4 golpes a la mano del profesor.',
+          tips: ['Reforzar las líneas de la pista y puntuación.', 'Recompensar con más tickets la técnica correcta al lanzar las 4 bolas a la mano del profesor.'],
+          variants: 'Cambiar de pareja al finalizar cada partido a 11 puntos.'
+        },
+        {
+          id: 'ex-16', has3D: false, animKey: 'coord_lanzamiento',
+          title: '4. Prácticas de lanzamiento con la mano',
+          category: 'Minitenis', level: 'Iniciación', duration: '10 min', players: 'Indeterminado', video: '',
+          objectives: 'Desarrollar la coordinación óculo-manual básica antes de introducir la raqueta.',
+          desc: 'Individual: lanzar la pelota al aire y recogerla. Con compañeros: lanzarse la pelota de uno a otro contando las veces que se recoge sin caer al suelo.',
+          tips: ['Seguir siempre la pelota con la vista hasta que entre en las manos.', 'Amortiguar la recepción con las dos manos al inicio.'],
+          variants: 'Ind.: palmada antes de recoger, giro 360º antes del bote, lanzar lejos (encima/debajo cintura), cambiar de mano. Parejas: distancia fija, alejarse un paso por recepción, devolver con palma o dorso, lanzar diagonal sobre la red.'
+        },
+        {
+          id: 'ex-17', has3D: false, animKey: 'peloteo_parando',
+          title: '5. Prácticas con bote (Individual y Parejas)',
+          category: 'Minitenis', level: 'Iniciación', duration: '10 min', players: 'Indeterminado', video: '',
+          objectives: 'Dominar la lectura del bote y el timing de golpeo con palma y raqueta.',
+          desc: 'Individual: lanzar, dejar botar y recoger al estómago; golpear arriba con la palma o el borde de la raqueta; botar contra el suelo el máximo de veces. Parejas: lanzarse golpeando con la palma o recoger al estómago.',
+          tips: ['Mantener la vista en el punto de bote.', 'Flexionar las rodillas para acompañar la pelota.'],
+          variants: 'Ind.: usar otra mano, alternar manos, saltar a pies juntos. Parejas: carrera a 10 golpes, lanzar sobre red (alta/baja/lateral/larga), compañero de espaldas gira al aviso, botar en círculo o intentar quitar la pelota al compañero.'
+        },
+        {
+          id: 'ex-18', has3D: false, animKey: 'relevos_slalom',
+          title: '6. Prácticas con raqueta y pelota',
+          category: 'Minitenis', level: 'Iniciación', duration: '10 min', players: 'Indeterminado', video: '',
+          objectives: 'Lograr control estático y dinámico de la pelota sobre el cordaje.',
+          desc: 'Individual: toques hacia arriba (contar botes, siguiendo líneas, obstáculos, pata coja, alternar caras) y botar hacia abajo (dentro de un círculo, dibujar la inicial del nombre, alternar arriba/abajo). Parejas: alternar golpes, dejar bola muerta sobre la raqueta, peloteo sobre red.',
+          tips: ['Empuñadura relajada y muñeca firme.', 'Controlar la altura del bote sin dar golpes bruscos.'],
+          variants: 'Lanzar la pelota al aire dejándola botar antes de recogerla; pelotear de derecha y revés sobre la red.'
+        },
+        {
+          id: 'ex-19', has3D: false, animKey: 'relevos_slalom',
+          title: '7. Carreras de relevos en zig-zag',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: '2 equipos', video: '',
+          objectives: 'Combinar control de pelota con velocidad y trabajo en equipo.',
+          desc: 'Dos equipos en fila. El primer jugador de cada equipo avanza botando la pelota en zig-zag a través de sus compañeros hasta el final de la cola y la devuelve rodando por el suelo al siguiente jugador.',
+          tips: ['Mantener el control de la bola al cambiar de dirección.', 'Dar el pase rodado con precisión para no perder tiempo.'],
+          variants: 'Hacerlo llevando la bola en equilibrio sobre la raqueta o dando toques hacia arriba.'
+        },
+        {
+          id: 'ex-20', has3D: false, animKey: 'fronton',
+          title: '8. Prácticas contra la pared',
+          category: 'Minitenis', level: 'Iniciación', duration: '10 min', players: 'Indeterminado', video: '',
+          objectives: 'Mejorar la precisión de lanzamiento, el cálculo de rebote y la coordinación.',
+          desc: 'El alumno lanza la pelota con las manos contra la pared y la recoge. Con compañero: uno hace rodar o lanza la pelota y el otro la para y la recoge.',
+          tips: ['Colocarse en posición de espera tras cada lanzamiento.', 'Regular la fuerza según la distancia a la pared.'],
+          variants: 'Sin botar, botando con palmada, con dianas, por encima/debajo, o "Ángulos" (lanzar al ángulo suelo-pared para que bote primero en el suelo); competiciones por equipos.'
+        },
+        {
+          id: 'ex-21', has3D: false, animKey: 'coord_circulo',
+          title: '9. Ejercicio con dos pelotas',
+          category: 'Coordinación', level: 'Iniciación', duration: '5-10 min', players: 'Indeterminado', video: '',
+          objectives: 'Mejorar la coordinación bilateral de ambos brazos.',
+          desc: 'Sin raqueta. Los jugadores intentan botar dos pelotas simultáneamente contra el suelo, una con cada mano, manteniendo el ritmo continuo.',
+          tips: ['Mantener las manos a la misma altura.', 'Mirar hacia delante y no solo a una mano.'],
+          variants: 'Lanzar las dos pelotas al aire a la vez y atraparlas.'
+        },
+        {
+          id: 'ex-22', has3D: false, animKey: 'coord_circulo',
+          title: '10. Botar en círculo',
+          category: 'Coordinación', level: 'Iniciación', duration: '5-10 min', players: 'Indeterminado', video: '',
+          objectives: 'Mejorar la coordinación y disociación entre tren superior e inferior.',
+          desc: 'Sin raqueta. Se dibujan o colocan círculos de un metro de diámetro en la pista. Los jugadores saltan adentro y afuera de los círculos mientras botan la pelota.',
+          tips: ['No perder el ritmo del bote al saltar.', 'Aterrizar suave sobre las puntas de los pies.'],
+          variants: 'Utilizar dos pelotas al mismo tiempo.'
+        },
+        {
+          id: 'ex-23', has3D: false, animKey: 'coord_lanzamiento',
+          title: '11. Arcos',
+          category: 'Coordinación', level: 'Iniciación', duration: '5-10 min', players: 'Indeterminado', video: '',
+          objectives: 'Mejorar la coordinación mano-ojo y la amplitud de movimiento.',
+          desc: 'Situar a los jugadores alrededor de la pista. Cada jugador lanza la pelota de una mano a la otra por encima de la cabeza con los brazos extendidos formando un arco.',
+          tips: ['Seguir la trayectoria de la bola con la mirada.', 'Extender bien los brazos al lanzar y recoger.'],
+          variants: 'Hacerlo caminando o al trote suave alrededor de la pista.'
+        },
+        {
+          id: 'ex-24', has3D: false, animKey: 'coord_lanzamiento',
+          title: '12. Girarse en redondo',
+          category: 'Coordinación', level: 'Iniciación', duration: '5-10 min', players: 'Parejas', video: '',
+          objectives: 'Trabajar la coordinación, orientación espacial y rapidez de reacción.',
+          desc: 'Distribuir a los alumnos por parejas a 3 metros de distancia. Se lanzan la pelota y cada jugador debe realizar un giro completo de 360º después de cada lanzamiento.',
+          tips: ['Lanzar con suficiente parábola para dar tiempo al giro.', 'Contar cuántos lanzamientos consecutivos logra cada pareja sin perder la pelota.'],
+          variants: 'Cambiar el sentido del giro (derecha / izquierda).'
+        },
+        {
+          id: 'ex-25', has3D: false, animKey: 'coord_lanzamiento',
+          title: '13. Ejercicio de lanzamiento (Reacción)',
+          category: 'Coordinación', level: 'Iniciación', duration: '10 min', players: 'Indeterminado', video: '',
+          objectives: 'Estimular el movimiento rápido en pista y la lectura de trayectorias.',
+          desc: 'El instructor lanza la pelota a un jugador en cualquier dirección (izquierda, derecha, delante, alta, baja) y el jugador debe recogerla al aire y devolvérsela.',
+          tips: ['Partir siempre desde posición activa con rodillas flexionadas.', 'Acelerar en los dos primeros pasos hacia la bola.'],
+          variants: 'Los alumnos pueden realizarlo entre ellos por parejas sin instructor.'
+        },
+        {
+          id: 'ex-26', has3D: false, animKey: 'relevos_slalom',
+          title: '14. Llena el bote y corre',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: '2 equipos', video: '',
+          objectives: 'Fomentar velocidad de desplazamiento, agilidad y trabajo en equipo.',
+          desc: 'Dos equipos tras la línea de fondo. Montón de bolas en un aro junto a la red. El primero corre con un bote vacío, coge 3 bolas, las mete en el bote, corre a vaciarlas en la caja de su esquina y da el bote al siguiente.',
+          tips: ['Gana el equipo que tenga más bolas en su caja al vaciar el aro.', 'Asegurar el relevo entregando el bote en la mano.'],
+          variants: 'Cambiar la mano que lleva el bote; variar el número de bolas por viaje.'
+        },
+        {
+          id: 'ex-27', has3D: false, animKey: 'flota_naval',
+          title: '15. La flota naval',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: 'Indeterminado', video: '',
+          objectives: 'Trabajar la puntería, el cálculo de velocidad y el timing de lanzamiento.',
+          desc: 'El profesor fuera de pista lanza bolas rodando: "lancha motora" (muy rápido), "crucero" (muy despacio) o "portaaviones" (velocidad media). Los alumnos en el pasillo "torpedean" rodando o lanzando bolas para hundirla.',
+          tips: ['Anticipar el punto de cruce según la velocidad del barco.', 'Gana el alumno que más bolas consiga "hundir".'],
+          variants: 'Utilizar pelotas de mayor tamaño; cambiar la mano de lanzamiento.'
+        },
+        {
+          id: 'ex-28', has3D: false, animKey: 'relevos_slalom',
+          title: '16. La cajonera',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: '2 equipos', video: '',
+          objectives: 'Mejorar precisión de lanzamiento bajo ritmo de competición.',
+          desc: 'Dos equipos. El primer alumno coge una bola de la cesta, corre hasta la línea de lanzamiento, lanza la bola a una caja y vuelve corriendo al final de la fila.',
+          tips: ['Frenar antes de lanzar para asegurar la puntería.', 'Gana el equipo que más bolas introduzca en su caja.'],
+          variants: 'Cambiar la mano de lanzamiento; golpear con la raqueta tirándose la bola él mismo.'
+        },
+        {
+          id: 'ex-29', has3D: false, animKey: 'relevos_slalom',
+          title: '17. Slalom',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: '2 equipos', video: '',
+          objectives: 'Desarrollar equilibrio de la bola en la raqueta durante cambios de dirección.',
+          desc: 'Dos equipos. El primer alumno hace zig-zag alrededor de conos con una bola sobre la raqueta (corriendo o andando) y la coloca en su caja. Si se cae, debe volver y sale otro compañero.',
+          tips: ['Mantener la cara de la raqueta paralela al suelo.', 'Gana el equipo que consiga traer más bolas.'],
+          variants: 'Añadir aros verticales o ladrillos, llevar más bolas en la raqueta, llevar una prenda en el otro brazo como camareros.'
+        },
+        {
+          id: 'ex-30', has3D: false, animKey: 'relevos_slalom',
+          title: '18. El sándwich',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: '2 equipos (parejas)', video: '',
+          objectives: 'Coordinar el desplazamiento sincronizado en pareja y el control de presión.',
+          desc: 'Dos equipos por parejas tras la línea de fondo. Colocan una bola presionada entre las cabezas de sus dos raquetas, la llevan al cubo lo más rápido posible y vuelven corriendo a dar las raquetas a la siguiente pareja (si cae, regresan).',
+          tips: ['Correr al mismo ritmo manteniendo presión constante.', 'Gana el equipo que meta antes todas las bolas en su cubo.'],
+          variants: 'Formar tríos presionando dos bolas entre tres raquetas; llevar las raquetas en horizontal o vertical.'
+        },
+        {
+          id: 'ex-31', has3D: false, animKey: 'pasillo_esquiva',
+          title: '19. Tiro al blanco',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: 'Indeterminado', video: '',
+          objectives: 'Mejorar la agilidad, reflejos y juego de pies en espacio reducido.',
+          desc: 'El profesor lanza bolas de gomaespuma (más o menos rápidas) desde la red. Los alumnos situados en los cuadros de servicio se mueven para esquivar sin salirse del cuadro.',
+          tips: ['Mantenerse siempre de puntillas y mirando al lanzador.', 'Gana quien tenga menos toques al final.'],
+          variants: 'Utilizar la raqueta como escudo de protección.'
+        },
+        {
+          id: 'ex-32', has3D: false, animKey: 'la_rueda',
+          title: '20. La rueda',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: 'Indeterminado', video: '',
+          objectives: 'Trabajar velocidad de reacción y aceleración en el primer paso.',
+          desc: 'Alumnos en círculo colocando la raqueta vertical (cabeza en el suelo, puño sujeto con dos dedos). A la voz de "¡Ahora!" del profesor, sueltan sin tumbar y corren a coger la raqueta del compañero antes de que caiga.',
+          tips: ['Levantar la mano suavemente sin empujar la raqueta al soltar.', 'Pierde quien deje caer 3 veces (herido - grave - muerto).'],
+          variants: 'Cambiar la dirección del giro a la señal del profesor.'
+        },
+        {
+          id: 'ex-33', has3D: false, animKey: 'tiro_aro',
+          title: '21. Tiro al aro',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: '2 equipos', video: '',
+          objectives: 'Mejorar la precisión de golpeo hacia un objetivo concreto.',
+          desc: 'Dos equipos en fila con una caja de 5 bolas cada uno. Un golpe por equipo y cambio; cada vez que un alumno pasa la bola por el aro, coge una bola de su caja y la pasa a la del equipo contrario.',
+          tips: ['Apuntar al centro del aro con golpe controlado.', 'Gana el equipo que se quede sin bolas en su caja.'],
+          variants: 'Más o menos bolas por caja; cambiar objetivos; golpear de derecha, revés o volea.'
+        },
+        {
+          id: 'ex-34', has3D: false, animKey: 'tiro_aro',
+          title: '22. Penalties',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: '2 equipos', video: '',
+          objectives: 'Combinar puntería en el lanzamiento/golpeo y reflejos de portero.',
+          desc: 'Dos equipos y dos porterías con un portero (lleva una raqueta en cada mano). Se lanza un penalti contra la portería contraria y cambio de lanzador.',
+          tips: ['Gana el equipo que meta más goles.', 'Rotar al portero periódicamente para que todos participen.'],
+          variants: 'El portero puede parar solo con raquetas o con raquetas y cuerpo; lanzar con mano derecha o izquierda.'
+        },
+        {
+          id: 'ex-35', has3D: false, animKey: 'la_obra',
+          title: '23. La obra',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: '2 equipos', video: '',
+          objectives: 'Fomentar cooperación, rapidez de pase y coordinación en cadena.',
+          desc: 'Dos equipos en cadena con barreras diferenciando zonas. El primero coge bola del cesto y la pasa al segundo, este al tercero, etc., hasta que el último tras la red la deposita en su caja.',
+          tips: ['Gana el equipo que introduzca más bolas en su caja.', 'Comunicarse bien para no dejar caer bolas en el pase.'],
+          variants: 'Pasar con la raqueta, pasar con la otra mano, el último golpea sobre un objetivo en lugar de depositarla.'
+        },
+        {
+          id: 'ex-36', has3D: false, animKey: 'la_obra',
+          title: '24. Pasa la pelota y corre',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: 'Indeterminado', video: '',
+          objectives: 'Calentamiento dinámico, cohesión de grupo y velocidad.',
+          desc: 'Alumnos en fila en la línea de fondo pasando la bola hacia atrás por encima de la cabeza con las dos manos. Al llegar al último, este corre a ponerse el primero y así sucesivamente hasta llegar a la red.',
+          tips: ['Mantener la fila alineada para que los pases sean rápidos.', 'Esprintar rápido al pasar de último a primero.'],
+          variants: 'Realizarlo compitiendo con dos equipos en paralelo.'
+        },
+        {
+          id: 'ex-37', has3D: false, animKey: 'relevos_slalom',
+          title: '25. El ciempiés',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: 'Indeterminado', video: '',
+          objectives: 'Desarrollar equilibrio dinámico y control corporal.',
+          desc: 'Alumnos en la línea de salida; a la señal avanzan colocando un pie a continuación del otro (tocando puntera con talón) lo más rápido posible hasta la red.',
+          tips: ['Eliminado quien salte, corra o no coloque bien los pies.', 'Gana quien llegue primero a la red.'],
+          variants: 'Individual o por equipos; llevando una raqueta horizontal con una o más pelotas en las cuerdas.'
+        },
+        {
+          id: 'ex-38', has3D: false, animKey: 'relevos_slalom',
+          title: '26. El camarero',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: '6 u 8 jugadores (3v3 o 4v4)', video: '',
+          objectives: 'Mejorar el control de la bola sobre la raqueta en carrera y traspaso limpio.',
+          desc: 'Equipos situados frente a frente tras las líneas de fondo. Corren hacia la red con bola sobre la raqueta, la pasan al compañero de enfrente y este la lleva al aro del fondo. Si se cae, se vuelve a empezar con esa bola.',
+          tips: ['Frenar suavemente en la red para no tirar la bola en el traspaso.', 'Gana el primer equipo que pase todas las bolas de un aro a otro.'],
+          variants: 'Llevar dos o más bolas cada vez.'
+        },
+        {
+          id: 'ex-39', has3D: false, animKey: 'guerra_pelotas',
+          title: '27. Atrápala si puedes',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: 'Indeterminado', video: '',
+          objectives: 'Trabajar control de dirección en el golpeo y lectura aérea para atrapar.',
+          desc: 'Un alumno en un lado de la pista y el resto en el otro. El que está solo intenta atrapar al aire (sin bote) las bolas que golpean los demás; si atrapa una, el golpeador pasa a su lado.',
+          tips: ['La bola debe atraparse en el aire, no vale con bote.', 'Gana el último jugador que quede sin ser atrapado.'],
+          variants: 'Golpeando de derecha, de revés o de volea.'
+        },
+        {
+          id: 'ex-40', has3D: false, animKey: 'tiro_aro',
+          title: '28. El aro',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: '4 jugadores (2 vs 2)', video: '',
+          objectives: 'Premiar la precisión en el peloteo dirigido.',
+          desc: 'Dos equipos (una pareja a cada lado de la red) con un aro frente a cada jugador. Cuando meten la bola en el aro contrario, ese aro retrocede un poco hacia atrás.',
+          tips: ['Pierde la pareja que haya llevado sus aros hasta la línea de fondo.', 'Buscar golpes con altura controlada para caer dentro del aro.'],
+          variants: 'Golpear solo de derecha o solo de revés.'
+        },
+        {
+          id: 'ex-41', has3D: false, animKey: 'la_rueda',
+          title: '29. La arañita',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: 'Indeterminado', video: '',
+          objectives: 'Calentamiento, agilidad y cambios de dirección en espacio acotado.',
+          desc: 'Solo vale un lado de la pista. Uno tiene que pillar a los demás; cada jugador pillado se coge de la mano formando cadena para pillar al resto.',
+          tips: ['El vencedor es el último alumno que quede por coger.', 'Cuidar de no soltar las manos al girar en cadena.'],
+          variants: 'Jugar con dos arañitas iniciales si el grupo es grande.'
+        },
+        {
+          id: 'ex-42', has3D: false, animKey: 'pasillo_esquiva',
+          title: '30. El pasillo',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: 'Indeterminado', video: '',
+          objectives: 'Desarrollar reflejos, saltos y agilidad lateral.',
+          desc: 'Todos los alumnos dentro del pasillo de dobles y el entrenador en un extremo con cubo lanza bolas al aire o por el suelo. Los alumnos deben esquivarlas sin salir del pasillo ni pararlas.',
+          tips: ['El alumno tocado queda eliminado y ayuda al entrenador a lanzar.', 'Gana el último alumno en quedar en pie.'],
+          variants: 'Usar bolas de espuma para lanzar más rápido.'
+        },
+        {
+          id: 'ex-43', has3D: false, animKey: 'guerra_pelotas',
+          title: '31. Guerra de pelotas',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: '2 equipos', video: '',
+          objectives: 'Liberar energía, lanzar por encima de la red y trabajar rapidez de recogida.',
+          desc: 'Dos equipos, uno a cada lado de la pista, con 10 bolas cada uno. A la señal de "¡Ya!" lanzan con la mano el máximo de bolas por encima de la red al campo contrario hasta que el entrenador pare.',
+          tips: ['Reglas: lanzar siempre con la mano y por encima de la red.', 'Gana el equipo que tenga menos bolas en su campo al terminar.'],
+          variants: 'Lanzar solo con la mano no dominante.'
+        },
+        {
+          id: 'ex-44', has3D: false, animKey: 'lluvia_pelotas',
+          title: '32. Lluvia de pelotas',
+          category: 'Juegos', level: 'Iniciación', duration: '10 min', players: 'Indeterminado', video: '',
+          objectives: 'Mejorar la lectura de bolas altas, aceleración y reacción.',
+          desc: 'Alumnos dispersos en un lado de la pista. El entrenador lanza al aire siempre una pelota menos que el número de alumnos (ej. 5 bolas para 6 alumnos). Cada uno intenta atrapar una con las manos.',
+          tips: ['Regla: las pelotas deben atraparse con las manos.', 'Quien queda sin pelota sale eliminado hasta quedar un solo ganador.'],
+          variants: 'Atrapar la bola antes del segundo bote o solo al aire.'
+        }
+      ];
+
+      // ---------------------------------------------------------
+      // ESTADO GLOBAL Y LOCALSTORAGE SEGURO
+      // ---------------------------------------------------------
+      const state = {
+        activeTab: 'horarios',
+        activeDay: 'Lunes',
+        activeMonitorFilter: 'Todos',
+        scheduleSearch: '',
+        exCategoryFilter: 'Todos',
+        exOnly3D: false,
+        groups: [],
+        sessions: [],
+        exercises: [],
+        selectedRegExercises: [],
+        copyTargetGroupId: null,
+        noteTargetGroupId: null,
+        noteTargetStudentIdx: null
+      };
+
+      function deepCopy(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              // Validar grupos
+              if (Array.isArray(parsed.groups) && parsed.groups.length > 0) {
+                state.groups = parsed.groups.map(g => ({
+                  id: String(g.id || ('grp-' + Math.random())),
+                  day: DAYS.includes(g.day) ? g.day : 'Lunes',
+                  time: String(g.time || ''),
+                  name: String(g.name || 'Grupo'),
+                  monitors: String(g.monitors || 'Darío'),
+                  court: String(g.court || ''),
+                  level: String(g.level || 'Medio'),
+                  capacity: g.capacity ? Number(g.capacity) : null,
+                  dynamics: String(g.dynamics || ''),
+                  students: Array.isArray(g.students) ? g.students.filter(s => s && s.name).map(s => ({ name: String(s.name), note: String(s.note || '') })) : []
+                }));
+              } else {
+                state.groups = deepCopy(DEFAULT_GROUPS);
+              }
+
+              // Validar sesiones
+              state.sessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
+
+              // Merging inteligente de ejercicios por ID
+              const savedEx = Array.isArray(parsed.exercises) ? parsed.exercises : [];
+              const defaultIds = new Set(DEFAULT_EXERCISES.map(e => e.id));
+              const customEx = savedEx.filter(e => e && e.id && !defaultIds.has(e.id));
+              state.exercises = [...deepCopy(DEFAULT_EXERCISES), ...customEx];
+              saveState();
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn('Datos corruptos o vacíos en localStorage, cargando valores por defecto:', err);
+        }
+        state.groups = deepCopy(DEFAULT_GROUPS);
+        state.sessions = [];
+        state.exercises = deepCopy(DEFAULT_EXERCISES);
+        saveState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            groups: state.groups,
+            sessions: state.sessions,
+            exercises: state.exercises,
+            updatedAt: new Date().toISOString()
+          }));
+        } catch (err) {
+          console.warn('No se pudo guardar en localStorage:', err);
+        }
+      }
+
+      // ---------------------------------------------------------
+      // UTILIDADES UI
+      // ---------------------------------------------------------
+      function showToast(message, type) {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const el = document.createElement('div');
+        const bg = type === 'error' ? 'bg-red-600' : 'bg-slate-900 border border-tennisLime-400/40';
+        el.className = `${bg} text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-xl pointer-events-auto transition-all`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => el.remove(), 250);
+        }, 2500);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('hidden');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      }
+
+      // ---------------------------------------------------------
+      // NAVEGACIÓN POR PESTAÑAS
+      // ---------------------------------------------------------
+      function switchTab(tabId) {
+        state.activeTab = tabId;
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        const activePanel = document.getElementById('tab-' + tabId);
+        if (activePanel) activePanel.classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const active = btn.dataset.tab === tabId;
+          btn.className = 'tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ' + (
+            active ? 'bg-courtBlue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+          );
+        });
+
+        if (tabId === 'registro') {
+          populateRegGroups();
+          renderRegExercisesPicker();
+        }
+        if (tabId === 'pizarra') {
+          resizeTacticalBoard();
+        }
+      }
+
+      // ---------------------------------------------------------
+      // PESTAÑA 1: HORARIOS Y GRUPOS
+      // ---------------------------------------------------------
+      function renderMonitorsCard() {
+        const body = document.getElementById('monitors-detail-body');
+        if (!body) return;
+        body.innerHTML = MONITORS_SCHEDULE.map(m => `
+          <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-2xs">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-extrabold text-sm text-slate-900">${escapeHtml(m.name)}</span>
+              <span class="px-2 py-0.5 rounded-full bg-courtBlue-50 text-courtBlue-700 text-xs font-extrabold">${m.total}h</span>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${m.slots.map(s => `<span class="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-medium">${escapeHtml(s)}</span>`).join('')}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderSchedule() {
+        const dayCont = document.getElementById('day-selector');
+        if (dayCont) {
+          const dayOptions = [...DAYS, 'Todos'];
+          dayCont.innerHTML = dayOptions.map(day => {
+            const active = state.activeDay === day && !state.scheduleSearch;
+            const count = day === 'Todos' ? state.groups.length : state.groups.filter(g => g.day === day).length;
+            return `<button type="button" data-day="${day}" class="day-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition ${
+              active ? 'bg-courtBlue-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }">${day} <span class="opacity-70 text-[11px]">(${count})</span></button>`;
+          }).join('');
+          dayCont.querySelectorAll('.day-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.activeDay = btn.dataset.day;
+              state.scheduleSearch = '';
+              const sInput = document.getElementById('global-schedule-search');
+              if (sInput) sInput.value = '';
+              const cBtn = document.getElementById('clear-schedule-search');
+              if (cBtn) cBtn.classList.add('hidden');
+              renderSchedule();
+            });
+          });
+        }
+
+        const monBar = document.getElementById('monitor-filter-bar');
+        if (monBar) {
+          monBar.innerHTML = MONITORS.map(m => `
+            <button type="button" data-monitor="${m}" class="mon-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition ${
+              state.activeMonitorFilter === m ? 'bg-slate-900 text-tennisLime-400' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }">${m}</button>
+          `).join('');
+          monBar.querySelectorAll('.mon-filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.activeMonitorFilter = btn.dataset.monitor;
+              renderSchedule();
+            });
+          });
+        }
+
+        const q = state.scheduleSearch.trim().toLowerCase();
+        const showAllDays = q.length > 0 || state.activeDay === 'Todos';
+        const filtered = state.groups.filter(g => {
+          if (!showAllDays && g.day !== state.activeDay) return false;
+          if (state.activeMonitorFilter !== 'Todos' && !g.monitors.toLowerCase().includes(state.activeMonitorFilter.toLowerCase())) return false;
+          if (q) {
+            const inSt = (g.students || []).some(s => s.name.toLowerCase().includes(q) || (s.note || '').toLowerCase().includes(q));
+            const inMeta = g.name.toLowerCase().includes(q) || g.level.toLowerCase().includes(q) || g.monitors.toLowerCase().includes(q) || g.day.toLowerCase().includes(q);
+            return inSt || inMeta;
+          }
+          return true;
+        });
+
+        const totalSt = filtered.reduce((acc, g) => acc + (g.students ? g.students.length : 0), 0);
+        const ctxBar = document.getElementById('schedule-context-bar');
+        if (ctxBar) {
+          ctxBar.innerHTML = q
+            ? `<div><h2 class="text-sm sm:text-base font-extrabold text-slate-900">Búsqueda: "${escapeHtml(state.scheduleSearch)}"</h2><p class="text-xs text-slate-500">${filtered.length} grupo(s) encontrados</p></div>`
+            : `<div><h2 class="text-base sm:text-lg font-extrabold text-slate-900">${state.activeDay === 'Todos' ? 'Toda la semana' : state.activeDay}</h2><p class="text-xs text-slate-500">${filtered.length} grupo(s) · ${totalSt} alumno(s) inscritos</p></div>`;
+        }
+
+        const content = document.getElementById('schedule-content');
+        if (!content) return;
+        if (filtered.length === 0) {
+          content.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">No hay grupos para este filtro.</div>`;
+          return;
+        }
+
+        content.innerHTML = filtered.map(g => {
+          const students = g.students || [];
+          const countLabel = g.capacity ? `${students.length} / ${g.capacity}` : `${students.length} ${students.length === 1 ? 'alumno' : 'alumnos'}`;
+          return `
+            <article class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between overflow-hidden">
+              <div class="p-4 pb-3 border-b border-slate-100">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${showAllDays ? `<span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-bold">${escapeHtml(g.day)}</span>` : ''}
+                    <span class="px-2.5 py-0.5 rounded-lg bg-courtBlue-50 text-courtBlue-800 border border-courtBlue-200 text-xs font-extrabold">${escapeHtml(g.time)}</span>
+                    ${g.court ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">${escapeHtml(g.court)}</span>` : ''}
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" data-copy-group="${g.id}" title="Copiar alumnos de otro grupo" class="p-1.5 rounded-lg text-slate-400 hover:text-courtBlue-600 hover:bg-courtBlue-50 transition">📋</button>
+                    <button type="button" data-edit-group="${g.id}" title="Editar grupo" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition">✏️</button>
+                  </div>
+                </div>
+                <h3 class="text-base font-extrabold text-slate-900 mt-2 leading-snug">${escapeHtml(g.name)}</h3>
+                <div class="flex flex-wrap items-center gap-2 mt-1.5 text-xs">
+                  <span class="font-bold text-slate-700">👤 ${escapeHtml(g.monitors)}</span>
+                  <span class="text-slate-300">•</span>
+                  <span class="px-2 py-0.5 rounded-md bg-lime-100 text-lime-900 font-bold">${escapeHtml(g.level)}</span>
+                </div>
+                ${g.dynamics ? `<p class="text-xs text-slate-500 mt-2 leading-relaxed">${escapeHtml(g.dynamics)}</p>` : ''}
+              </div>
+
+              <div class="p-4 pt-3 bg-slate-50/80 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Alumnos del grupo</span>
+                  <span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">${countLabel}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5 min-h-[26px]">
+                  ${students.length === 0
+                    ? `<span class="text-xs text-slate-400 italic">Sin alumnos todavía</span>`
+                    : students.map((st, idx) => `
+                      <span class="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-800 shadow-2xs">
+                        <button type="button" data-note-group="${g.id}" data-note-idx="${idx}" class="hover:text-courtBlue-600 text-left">
+                          ${escapeHtml(st.name)}${st.note ? ` <span class="text-[10px] font-bold text-courtBlue-700 bg-courtBlue-50 px-1.5 py-0.5 rounded-full ml-0.5">${escapeHtml(st.note)}</span>` : ''}
+                        </button>
+                        <button type="button" data-del-st-group="${g.id}" data-del-st-idx="${idx}" class="w-4 h-4 rounded-full hover:bg-red-100 hover:text-red-600 flex items-center justify-center text-slate-400">×</button>
+                      </span>
+                    `).join('')
+                  }
+                </div>
+                <div class="flex items-center gap-1.5 pt-1">
+                  <input type="text" data-add-input="${g.id}" placeholder="Añadir alumno (o varios separados por comas)..." class="flex-1 px-3 py-1.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-courtBlue-500" />
+                  <button type="button" data-add-btn="${g.id}" class="px-3 py-1.5 rounded-xl bg-courtBlue-600 hover:bg-courtBlue-700 text-white text-xs font-bold shrink-0 transition">+ Añadir</button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        content.querySelectorAll('[data-add-btn]').forEach(b => b.addEventListener('click', () => addStudentsToGroup(b.dataset.addBtn)));
+        content.querySelectorAll('[data-add-input]').forEach(inp => inp.addEventListener('keydown', e => {
+          if (e.key === 'Enter') { e.preventDefault(); addStudentsToGroup(inp.dataset.addInput); }
+        }));
+        content.querySelectorAll('[data-del-st-group]').forEach(b => b.addEventListener('click', () => removeStudentFromGroup(b.dataset.delStGroup, Number(b.dataset.delStIdx))));
+        content.querySelectorAll('[data-note-group]').forEach(b => b.addEventListener('click', () => openStudentNoteModal(b.dataset.noteGroup, Number(b.dataset.noteIdx))));
+        content.querySelectorAll('[data-copy-group]').forEach(b => b.addEventListener('click', () => openCopyStudentsModal(b.dataset.copyGroup)));
+        content.querySelectorAll('[data-edit-group]').forEach(b => b.addEventListener('click', () => openEditGroupModal(b.dataset.editGroup)));
+      }
+
+      function addStudentsToGroup(groupId) {
+        const inp = document.querySelector(`[data-add-input="${groupId}"]`);
+        const raw = inp ? inp.value.trim() : '';
+        if (!raw) return;
+        const g = state.groups.find(x => x.id === groupId);
+        if (!g) return;
+        if (!Array.isArray(g.students)) g.students = [];
+        let added = 0;
+        raw.split(',').map(s => s.trim()).filter(Boolean).forEach(name => {
+          if (!g.students.some(s => s.name.toLowerCase() === name.toLowerCase())) {
+            g.students.push({ name, note: '' });
+            added++;
+          }
+        });
+        if (added > 0) {
+          saveState();
+          renderSchedule();
+          showToast(`${added} alumno(s) añadidos`);
+        } else {
+          showToast('Ese alumno ya está en el grupo', 'error');
+        }
+      }
+
+      function removeStudentFromGroup(groupId, idx) {
+        const g = state.groups.find(x => x.id === groupId);
+        if (!g || !g.students) return;
+        g.students.splice(idx, 1);
+        saveState();
+        renderSchedule();
+        showToast('Alumno eliminado');
+      }
+
+      function openStudentNoteModal(groupId, idx) {
+        const g = state.groups.find(x => x.id === groupId);
+        if (!g || !g.students[idx]) return;
+        state.noteTargetGroupId = groupId;
+        state.noteTargetStudentIdx = idx;
+        document.getElementById('student-note-title').textContent = `Nota para ${g.students[idx].name}`;
+        document.getElementById('student-note-input').value = g.students[idx].note || '';
+        openModal('modal-student-note');
+      }
+
+      function openCopyStudentsModal(targetId) {
+        const target = state.groups.find(x => x.id === targetId);
+        if (!target) return;
+        state.copyTargetGroupId = targetId;
+        document.getElementById('copy-target-label').textContent = `Destino: ${target.day} ${target.time} — ${target.name}`;
+        const sources = state.groups.filter(g => g.id !== targetId && g.students && g.students.length > 0);
+        const sel = document.getElementById('copy-source-select');
+        sel.innerHTML = sources.length
+          ? sources.map(s => `<option value="${s.id}">${escapeHtml(s.day)} ${escapeHtml(s.time)} — ${escapeHtml(s.name)} (${s.students.length})</option>`).join('')
+          : `<option value="">No hay otros grupos con alumnos aún</option>`;
+        document.getElementById('copy-replace-check').checked = false;
+        openModal('modal-copy-students');
+      }
+
+      function openEditGroupModal(groupId) {
+        const isNew = !groupId;
+        document.getElementById('modal-group-title').textContent = isNew ? 'Nuevo Grupo' : 'Editar Grupo';
+        document.getElementById('btn-delete-group').classList.toggle('hidden', isNew);
+        if (isNew) {
+          document.getElementById('edit-group-id').value = '';
+          document.getElementById('edit-group-day').value = DAYS.includes(state.activeDay) ? state.activeDay : 'Lunes';
+          document.getElementById('edit-group-time').value = '';
+          document.getElementById('edit-group-name').value = '';
+          document.getElementById('edit-group-monitors').value = 'Darío';
+          document.getElementById('edit-group-court').value = '';
+          document.getElementById('edit-group-level').value = 'Medio';
+          document.getElementById('edit-group-capacity').value = '';
+          document.getElementById('edit-group-dynamics').value = '';
+        } else {
+          const g = state.groups.find(x => x.id === groupId);
+          if (!g) return;
+          document.getElementById('edit-group-id').value = g.id;
+          document.getElementById('edit-group-day').value = g.day;
+          document.getElementById('edit-group-time').value = g.time;
+          document.getElementById('edit-group-name').value = g.name;
+          document.getElementById('edit-group-monitors').value = g.monitors;
+          document.getElementById('edit-group-court').value = g.court || '';
+          document.getElementById('edit-group-level').value = g.level;
+          document.getElementById('edit-group-capacity').value = g.capacity || '';
+          document.getElementById('edit-group-dynamics').value = g.dynamics || '';
+        }
+        openModal('modal-edit-group');
+      }
+
+      // ---------------------------------------------------------
+      // PESTAÑA 2: BIBLIOTECA DE EJERCICIOS
+      // ---------------------------------------------------------
+      const EX_CATEGORIES = ['Todos', 'Cubos Técnicos', 'Táctica/Jugadas', 'Minitenis', 'Coordinación', 'Juegos', 'Saque/Volea'];
+
+      function renderExercises() {
+        const catBar = document.getElementById('exercise-category-bar');
+        if (catBar) {
+          catBar.innerHTML = EX_CATEGORIES.map(c => `
+            <button type="button" data-ex-cat="${c}" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
+              state.exCategoryFilter === c ? 'bg-slate-900 text-tennisLime-400' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }">${c}</button>
+          `).join('');
+          catBar.querySelectorAll('[data-ex-cat]').forEach(b => b.addEventListener('click', () => {
+            state.exCategoryFilter = b.dataset.exCat;
+            renderExercises();
+          }));
+        }
+
+        const btn3d = document.getElementById('btn-filter-3d-only');
+        if (btn3d) {
+          btn3d.className = state.exOnly3D
+            ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold border border-tennisLime-500 bg-slate-900 text-tennisLime-400 transition'
+            : 'px-3 py-1.5 rounded-xl text-xs font-bold border border-courtBlue-200 bg-courtBlue-50 text-courtBlue-700 hover:bg-courtBlue-100 transition';
+        }
+
+        const lvl = document.getElementById('exercise-level-filter').value;
+        const q = document.getElementById('exercise-search').value.trim().toLowerCase();
+
+        const filtered = state.exercises.filter(ex => {
+          if (state.exOnly3D && !ex.has3D) return false;
+          if (state.exCategoryFilter !== 'Todos' && ex.category !== state.exCategoryFilter) return false;
+          if (lvl !== 'Todos' && ex.level !== lvl) return false;
+          if (q && !ex.title.toLowerCase().includes(q) && !ex.desc.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        const sub = document.getElementById('biblioteca-subtitle');
+        if (sub) sub.textContent = `${filtered.length} de ${state.exercises.length} ejercicios mostrados · Animaciones 2D + 6 motores 3D interactivos`;
+
+        const grid = document.getElementById('exercises-grid');
+        if (!grid) return;
+        if (filtered.length === 0) {
+          grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">No hay ejercicios con estos filtros.</div>`;
+          return;
+        }
+
+        grid.innerHTML = filtered.map(ex => `
+          <article class="bg-white rounded-2xl border ${ex.has3D ? 'border-courtBlue-200 ring-1 ring-courtBlue-100' : 'border-slate-200'} p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+                <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">${escapeHtml(ex.category)}</span>
+                ${ex.has3D
+                  ? `<span class="px-2 py-0.5 rounded-lg bg-slate-900 text-tennisLime-400 text-[10px] font-black tracking-wide">🧊 3D INTERACTIVO</span>`
+                  : `<span class="px-2 py-0.5 rounded-lg bg-courtBlue-50 text-courtBlue-700 text-[10px] font-bold">▶ VÍDEO 2D</span>`
+                }
+              </div>
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(ex.title)}</h3>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed line-clamp-3">${escapeHtml(ex.desc)}</p>
+            </div>
+            <div class="space-y-2.5 pt-2 border-t border-slate-100">
+              <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                <span>🎯 ${escapeHtml(ex.level)}</span>
+                <span>⏱ ${escapeHtml(ex.duration)} · 👥 ${escapeHtml(ex.players)}</span>
+              </div>
+              <button type="button" data-play-ex="${ex.id}" class="w-full py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition ${
+                ex.has3D
+                  ? 'bg-gradient-to-r from-courtBlue-600 to-slate-900 hover:opacity-95 text-white shadow-sm'
+                  : 'bg-courtBlue-50 hover:bg-courtBlue-100 text-courtBlue-800'
+              }">
+                <span>▶</span> ${ex.has3D ? 'Abrir Explicación 3D + 2D' : 'Ver Ficha y Vídeo 2D'}
+              </button>
+            </div>
+          </article>
+        `).join('');
+
+        grid.querySelectorAll('[data-play-ex]').forEach(btn => {
+          btn.addEventListener('click', () => openExercisePlayer(btn.dataset.playEx));
+        });
+      }
+
+      // ---------------------------------------------------------
+      // MOTOR DE ANIMACIÓN 2D + 3D INTERACTIVO (THREE.JS SEGURO)
+      // ---------------------------------------------------------
+      const SCENARIOS = {
+        cubo_invertida: {
+          cones: [{ x: 0, z: 11.5 }],
+          steps: [
+            { sub: '1. Derecha técnica y vuelta obligatoria al cono central', p1: [2.8, 11.0], p2: [0, -8.5], ballFrom: [0, -8.5], ballTo: [2.8, 10.6], peak: 1.8, hitFrom: [2.8, 10.6], hitTo: [-2.5, -9.0], hitPeak: 2.0 },
+            { sub: '2. Revés técnico cruzado y recuperación al centro', p1: [-2.8, 11.0], p2: [0, -8.5], ballFrom: [0, -8.5], ballTo: [-2.8, 10.6], peak: 1.8, hitFrom: [-2.8, 10.6], hitTo: [2.5, -9.0], hitPeak: 2.0 },
+            { sub: '3. Derecha invertida rodeando la bola hacia el revés', p1: [-1.8, 10.5], p2: [0, -8.5], ballFrom: [0, -8.5], ballTo: [-1.5, 10.0], peak: 1.8, hitFrom: [-1.5, 10.0], hitTo: [3.2, -9.2], hitPeak: 1.6 }
+          ]
+        },
+        triangulo_lectura: {
+          cones: [{ x: 3.5, z: -9.5 }, { x: -3.2, z: -9.8 }],
+          steps: [
+            { sub: '1. Bola lateral exigente: desplazamiento y vuelta al centro', p1: [3.6, 11.2], p2: [0, -9.5], ballFrom: [0, -9.5], ballTo: [3.5, 10.8], peak: 1.9, hitFrom: [3.5, 10.8], hitTo: [-2.5, -9.2], hitPeak: 2.1 },
+            { sub: '2. Bola corta de ataque: entra en pista y busca el cono', p1: [1.5, 6.2], p2: [0, -9.5], ballFrom: [0, -9.5], ballTo: [1.5, 5.8], peak: 1.5, hitFrom: [1.5, 5.8], hitTo: [3.5, -9.5], hitPeak: 1.3 },
+            { sub: '3. Bola profunda de defensa: paso atrás y altura de seguridad', p1: [-2.8, 12.2], p2: [0, -9.5], ballFrom: [0, -9.5], ballTo: [-2.8, 11.8], peak: 2.4, hitFrom: [-2.8, 11.8], hitTo: [-3.2, -9.8], hitPeak: 4.5 }
+          ]
+        },
+        patron_competicion: {
+          cones: [{ x: -3.5, z: -9.5 }, { x: 3.5, z: -9.5 }],
+          steps: [
+            { sub: '1. Primer revés cruzado profundo para fijar al rival', p1: [-3.2, 11], p2: [-3.2, -10.5], ballFrom: [-3.2, -10.5], ballTo: [-3.2, 10.5], peak: 2.2, hitFrom: [-3.2, 10.5], hitTo: [-3.5, -9.5], hitPeak: 2.5 },
+            { sub: '2. Segundo revés cruzado manteniendo peso y altura', p1: [-3.0, 11], p2: [-3.4, -10.5], ballFrom: [-3.4, -10.5], ballTo: [-2.8, 10.2], peak: 2.1, hitFrom: [-2.8, 10.2], hitTo: [-3.2, -9.2], hitPeak: 2.4 },
+            { sub: '3. Derecha invertida agresiva abriendo pista', p1: [-2.0, 10.0], p2: [-2.8, -10.5], ballFrom: [-2.8, -10.5], ballTo: [-1.8, 9.5], peak: 1.9, hitFrom: [-1.8, 9.5], hitTo: [3.6, -8.5], hitPeak: 1.6 },
+            { sub: '4. Derecha en carrera definitiva al espacio libre', p1: [3.6, 9.8], p2: [3.4, -9.5], ballFrom: [3.4, -9.5], ballTo: [3.5, 9.2], peak: 1.8, hitFrom: [3.5, 9.2], hitTo: [-3.4, -9.0], hitPeak: 1.4 }
+          ]
+        },
+        ataque_volea: {
+          cones: [{ x: 3.2, z: -9.5 }],
+          steps: [
+            { sub: '1. Bola corta del cubo: preparación rápida entrando en pista', p1: [1.8, 6.8], p2: [0, -9.5], ballFrom: [0, -9.5], ballTo: [1.8, 6.2], peak: 1.6, hitFrom: [1.8, 6.2], hitTo: [3.2, -9.5], hitPeak: 1.4 },
+            { sub: '2. Subida explosiva a red y split-step antes de la volea', p1: [0.8, 2.8], p2: [3.0, -10], ballFrom: [3.0, -10], ballTo: [0.8, 2.5], peak: 1.7, hitFrom: [0.8, 2.5], hitTo: [-3.3, -6.5], hitPeak: 1.3, volley: true }
+          ]
+        },
+        saque_primera: {
+          cones: [{ x: 0.4, z: -5.8 }, { x: 3.6, z: -9.5 }],
+          steps: [
+            { sub: '1. Saque dirigido a la T buscando forzar resto corto', p1: [1.2, 11.8], p2: [-2.8, -11.5], ballFrom: [1.2, 11.8], ballTo: [-0.4, -5.8], peak: 2.6, hitFrom: [-0.4, -5.8], hitTo: [0.5, 8.2], hitPeak: 2.0 },
+            { sub: '2. Primera bola en ataque aprovechando el resto corto', p1: [0.6, 8.5], p2: [-2.5, -11], ballFrom: [-2.5, -11], ballTo: [0.6, 8.2], peak: 1.8, hitFrom: [0.6, 8.2], hitTo: [3.6, -9.5], hitPeak: 1.3 }
+          ]
+        },
+        angustias: {
+          cones: [],
+          steps: [
+            { sub: '1. Presión a esquina derecha: defensa rápida en carrera', p1: [3.8, 11.5], p2: [0, -9.0], ballFrom: [0, -9.0], ballTo: [3.7, 11.0], peak: 1.7, hitFrom: [3.7, 11.0], hitTo: [0, -9.0], hitPeak: 2.4 },
+            { sub: '2. Cambio inmediato a esquina izquierda bajo fatiga', p1: [-3.8, 11.5], p2: [0, -9.0], ballFrom: [0, -9.0], ballTo: [-3.7, 11.0], peak: 1.7, hitFrom: [-3.7, 11.0], hitTo: [0, -9.0], hitPeak: 2.5 },
+            { sub: '3. Bola corta de remate: sprint hacia delante', p1: [1.2, 4.5], p2: [0, -9.0], ballFrom: [0, -9.0], ballTo: [1.2, 4.2], peak: 1.4, hitFrom: [1.2, 4.2], hitTo: [-3.2, -8.5], hitPeak: 1.3 }
+          ]
+        },
+        cubo_basico: {
+          cones: [{ x: 0, z: 11.2 }],
+          steps: [
+            { sub: '1. Cubo de derecha cómoda y vuelta al centro', p1: [2.2, 10.5], p2: [0, -7.5], ballFrom: [0, -7.5], ballTo: [2.2, 10.0], peak: 2.0, hitFrom: [2.2, 10.0], hitTo: [0, -8.5], hitPeak: 2.2 },
+            { sub: '2. Cubo de revés cómodo y recuperación', p1: [-2.2, 10.5], p2: [0, -7.5], ballFrom: [0, -7.5], ballTo: [-2.2, 10.0], peak: 2.0, hitFrom: [-2.2, 10.0], hitTo: [0, -8.5], hitPeak: 2.2 }
+          ]
+        },
+        peloteo_parando: {
+          cones: [],
+          steps: [
+            { sub: '1. Bola suave: amortigua y para la pelota con control', p1: [0, 8.5], p2: [0, -8.5], ballFrom: [0, -8.5], ballTo: [0, 8.0], peak: 2.1, hitFrom: [0, 8.0], hitTo: [0, -8.0], hitPeak: 2.1 },
+            { sub: '2. Reinicio controlado buscando precisión al centro', p1: [0.5, 8.5], p2: [-0.5, -8.5], ballFrom: [-0.5, -8.5], ballTo: [0.5, 8.0], peak: 2.1, hitFrom: [0.5, 8.0], hitTo: [-0.5, -8.0], hitPeak: 2.1 }
+          ]
+        },
+        el_rafa: {
+          cones: [],
+          steps: [
+            { sub: '1. Jugador entra, golpea profundo y rota rápido fuera de pista', p1: [1.5, 11], p2: [-1.5, -11], ballFrom: [-1.5, -11], ballTo: [1.5, 10.5], peak: 2.0, hitFrom: [1.5, 10.5], hitTo: [-2.2, -9.5], hitPeak: 2.0 },
+            { sub: '2. Siguiente compañero entra al relevo manteniendo el punto vivo', p1: [-1.8, 11], p2: [1.8, -11], ballFrom: [1.8, -11], ballTo: [-1.8, 10.5], peak: 2.0, hitFrom: [-1.8, 10.5], hitTo: [2.4, -9.5], hitPeak: 1.9 }
+          ]
+        },
+        rey_pista: {
+          cones: [],
+          steps: [
+            { sub: '1. Aspirante inicia punto frente al Rey de pista', p1: [0, 11.5], p2: [0, -11.5], ballFrom: [0, 11.5], ballTo: [-2.5, -9.5], peak: 2.0, hitFrom: [-2.5, -9.5], hitTo: [2.5, 9.5], hitPeak: 1.9 },
+            { sub: '2. Intercambio decisivo para conquistar el trono', p1: [2.5, 10.0], p2: [-2.5, -10.0], ballFrom: [-2.5, -10.0], ballTo: [2.5, 9.5], peak: 1.8, hitFrom: [2.5, 9.5], hitTo: [3.2, -8.5], hitPeak: 1.5 }
+          ]
+        },
+        sube_baja: {
+          cones: [{ x: -4.5, z: 0 }, { x: 4.5, z: 0 }],
+          steps: [
+            { sub: '1. Parejas compiten en rondas de 7 min con saque y volea', p1: [-2.0, 9.5], p2: [2.0, -9.5], ballFrom: [-2.0, 9.5], ballTo: [2.0, -9.5], peak: 2.0, hitFrom: [2.0, -9.5], hitTo: [-2.2, 8.5], hitPeak: 1.9 },
+            { sub: '2. Al terminar la ronda: ganadores suben a Pista 1', p1: [2.2, 9.0], p2: [-2.2, -9.0], ballFrom: [2.2, 9.0], ballTo: [-2.2, -9.0], peak: 1.8, hitFrom: [-2.2, -9.0], hitTo: [2.5, 8.0], hitPeak: 1.8 }
+          ]
+        },
+        fronton: {
+          cones: [{ x: 0, z: -2 }],
+          steps: [
+            { sub: '1. Golpe suave a pared/frontón y coge la bola tras 1 bote', p1: [1.5, 7.5], p2: [0, -1], ballFrom: [1.5, 7.5], ballTo: [0, -0.5], peak: 1.8, hitFrom: [0, -0.5], hitTo: [-1.5, 7.5], hitPeak: 1.8 },
+            { sub: '2. Revés controlado buscando continuidad', p1: [-1.5, 7.5], p2: [0, -1], ballFrom: [-1.5, 7.5], ballTo: [0, -0.5], peak: 1.8, hitFrom: [0, -0.5], hitTo: [1.5, 7.5], hitPeak: 1.8 }
+          ]
+        },
+        minitenis_estaciones: {
+          cones: [{ x: -3.8, z: 6.4 }, { x: 3.8, z: 6.4 }, { x: -3.8, z: -6.4 }, { x: 3.8, z: -6.4 }],
+          hoops: [{ x: 0, z: 9.5 }],
+          steps: [
+            { sub: '1. Estación Minitenis: partidos a 11 puntos en cuadros de saque y fondos', p1: [-2.2, 5.5], p2: [-2.2, -5.5], ballFrom: [-2.2, 5.5], ballTo: [-2.2, -5.5], peak: 1.6, hitFrom: [-2.2, -5.5], hitTo: [-2.0, 5.2], hitPeak: 1.6 },
+            { sub: '2. Estación Técnica: 4 golpes a la mano del profesor para ganar tickets', p1: [2.5, 7.5], p2: [2.5, -2.5], ballFrom: [2.5, -2.5], ballTo: [2.5, 7.2], peak: 1.7, hitFrom: [2.5, 7.2], hitTo: [2.5, -2.5], hitPeak: 1.8 }
+          ]
+        },
+        coord_lanzamiento: {
+          cones: [],
+          steps: [
+            { sub: '1. Lanzamiento coordinado (palmada / giro 360º / arcos)', p1: [-2.0, 7.5], p2: [-2.0, 2.5], ballFrom: [-2.0, 7.5], ballTo: [-2.0, 2.5], peak: 2.6, hitFrom: [-2.0, 2.5], hitTo: [2.0, 7.5], hitPeak: 2.5 },
+            { sub: '2. Recepción activa en desplazamiento y devolución precisa', p1: [2.0, 7.5], p2: [0, 2.5], ballFrom: [0, 2.5], ballTo: [2.2, 8.0], peak: 2.2, hitFrom: [2.2, 8.0], hitTo: [0, 2.5], hitPeak: 2.2 }
+          ]
+        },
+        coord_circulo: {
+          cones: [],
+          hoops: [{ x: -2.5, z: 7.5 }, { x: 0, z: 7.5 }, { x: 2.5, z: 7.5 }],
+          steps: [
+            { sub: '1. Salto dentro y fuera del círculo botando 1 o 2 pelotas', p1: [-2.5, 7.5], p2: [0, -3.5], ballFrom: [-2.5, 7.5], ballTo: [-2.5, 7.5], peak: 1.5, hitFrom: [-2.5, 7.5], hitTo: [0, 7.5], hitPeak: 1.5 },
+            { sub: '2. Mantén ritmo de bote constante cambiando de círculo', p1: [2.5, 7.5], p2: [0, -3.5], ballFrom: [2.5, 7.5], ballTo: [2.5, 7.5], peak: 1.5, hitFrom: [2.5, 7.5], hitTo: [0, 7.5], hitPeak: 1.5 }
+          ]
+        },
+        relevos_slalom: {
+          cones: [{ x: -2.0, z: 9.0 }, { x: -2.0, z: 6.0 }, { x: -2.0, z: 3.0 }, { x: 2.0, z: 9.0 }, { x: 2.0, z: 6.0 }, { x: 2.0, z: 3.0 }],
+          hoops: [{ x: -2.0, z: 1.0 }, { x: 2.0, z: 1.0 }],
+          steps: [
+            { sub: '1. Salida en relevos / slalom llevando la bola hasta el aro o caja', p1: [-2.0, 11.2], p2: [2.0, 11.2], ballFrom: [-2.0, 11.2], ballTo: [-2.0, 1.2], peak: 0.9, hitFrom: [-2.0, 1.2], hitTo: [-2.0, 11.2], hitPeak: 0.8 },
+            { sub: '2. Depósito y regreso rápido para dar relevo al compañero', p1: [-2.0, 1.5], p2: [2.0, 5.5], ballFrom: [2.0, 11.2], ballTo: [2.0, 1.2], peak: 0.9, hitFrom: [2.0, 1.2], hitTo: [2.0, 11.2], hitPeak: 0.8 }
+          ]
+        },
+        flota_naval: {
+          cones: [{ x: -4.8, z: 11.0 }, { x: -4.8, z: -11.0 }],
+          steps: [
+            { sub: '1. Profesor lanza bola rodando ("lancha", "crucero" o "portaaviones")', p1: [-4.8, 4.0], p2: [0, -11.5], ballFrom: [0, -11.5], ballTo: [0, 11.0], peak: 0.3, hitFrom: [-4.8, 4.0], hitTo: [0, 4.0], hitPeak: 0.4 },
+            { sub: '2. Alumnos desde el pasillo torpedean rodando para hundirla', p1: [-4.8, -2.0], p2: [0, -11.5], ballFrom: [0, -11.5], ballTo: [0, 11.0], peak: 0.3, hitFrom: [-4.8, -2.0], hitTo: [0, -2.0], hitPeak: 0.4 }
+          ]
+        },
+        pasillo_esquiva: {
+          cones: [{ x: -4.8, z: 0 }, { x: -4.8, z: 11.5 }],
+          steps: [
+            { sub: '1. Alumnos en el pasillo/cuadro esquivan bolas del entrenador', p1: [-4.8, 6.0], p2: [-4.8, -9.5], ballFrom: [-4.8, -9.5], ballTo: [-4.8, 9.5], peak: 1.4, hitFrom: [-4.8, -9.5], hitTo: [-4.5, 6.0], hitPeak: 0.8 },
+            { sub: '2. Movimiento ágil sin salirse de la zona permitida', p1: [-4.4, 8.5], p2: [-4.8, -9.5], ballFrom: [-4.8, -9.5], ballTo: [-4.8, 10.5], peak: 0.5, hitFrom: [-4.8, -9.5], hitTo: [-4.8, 8.5], hitPeak: 1.2 }
+          ]
+        },
+        la_rueda: {
+          cones: [],
+          hoops: [{ x: 0, z: 6.5 }],
+          steps: [
+            { sub: '1. Alumnos en círculo / zona: a la señal ¡Ahora! reacción explosiva', p1: [-2.2, 6.5], p2: [2.2, 6.5], ballFrom: [-2.2, 6.5], ballTo: [0, 4.2], peak: 1.0, hitFrom: [0, 4.2], hitTo: [2.2, 6.5], hitPeak: 1.0 },
+            { sub: '2. Giro rápido para atrapar la raqueta vecina o pillar en cadena', p1: [0, 4.2], p2: [-2.2, 6.5], ballFrom: [2.2, 6.5], ballTo: [0, 8.8], peak: 1.0, hitFrom: [0, 8.8], hitTo: [-2.2, 6.5], hitPeak: 1.0 }
+          ]
+        },
+        tiro_aro: {
+          cones: [{ x: -1.5, z: -6.4 }, { x: 1.5, z: -6.4 }],
+          hoops: [{ x: 0, z: -6.4 }, { x: 0, z: 6.4 }],
+          steps: [
+            { sub: '1. Golpe de precisión buscando el aro / portería contraria', p1: [0, 10.5], p2: [0, -6.4], ballFrom: [0, 10.5], ballTo: [0, -6.4], peak: 1.6, hitFrom: [0, -6.4], hitTo: [0, 10.5], hitPeak: 1.6 },
+            { sub: '2. Acierto: suma gol, pasa bola al contrario o retrocede el aro', p1: [-1.5, 10.5], p2: [0.5, -6.4], ballFrom: [-1.5, 10.5], ballTo: [0, -6.4], peak: 1.5, hitFrom: [0, -6.4], hitTo: [1.5, 10.5], hitPeak: 1.5 }
+          ]
+        },
+        la_obra: {
+          cones: [{ x: -2.0, z: 10.0 }, { x: -2.0, z: 4.5 }, { x: -2.0, z: -3.5 }],
+          hoops: [{ x: -2.0, z: -9.5 }],
+          steps: [
+            { sub: '1. Cadena en fila: pase rápido de compañero a compañero por zonas', p1: [-2.0, 10.0], p2: [-2.0, 4.5], ballFrom: [-2.0, 10.0], ballTo: [-2.0, 4.5], peak: 1.6, hitFrom: [-2.0, 4.5], hitTo: [-2.0, -3.5], hitPeak: 1.8 },
+            { sub: '2. El último deposita la bola en la caja o corre al principio', p1: [-2.0, -3.5], p2: [-2.0, -9.5], ballFrom: [-2.0, -3.5], ballTo: [-2.0, -9.5], peak: 1.4, hitFrom: [-2.0, -9.5], hitTo: [-2.0, 10.0], hitPeak: 1.2 }
+          ]
+        },
+        guerra_pelotas: {
+          cones: [],
+          steps: [
+            { sub: '1. ¡Ya! Lanzamiento rápido de bolas por encima de la red', p1: [-2.5, 8.5], p2: [2.5, -8.5], ballFrom: [-2.5, 8.5], ballTo: [2.5, -8.5], peak: 2.5, hitFrom: [2.5, -8.5], hitTo: [-2.0, 8.0], hitPeak: 2.5 },
+            { sub: '2. Ritmo alto: gana quien deje menos bolas o atrape al aire', p1: [2.2, 8.0], p2: [-2.2, -8.0], ballFrom: [2.2, 8.0], ballTo: [-2.2, -8.0], peak: 2.4, hitFrom: [-2.2, -8.0], hitTo: [2.2, 8.0], hitPeak: 2.4 }
+          ]
+        },
+        lluvia_pelotas: {
+          cones: [],
+          steps: [
+            { sub: '1. Entrenador lanza al aire N-1 pelotas para el grupo', p1: [-2.5, 7.5], p2: [0, -1.5], ballFrom: [0, -1.5], ballTo: [-2.0, 7.5], peak: 3.4, hitFrom: [0, -1.5], hitTo: [2.5, 8.5], hitPeak: 3.2 },
+            { sub: '2. Todos corren a atrapar una con las manos; quien queda sin bola sale', p1: [2.5, 8.5], p2: [0, -1.5], ballFrom: [0, -1.5], ballTo: [2.5, 8.5], peak: 3.2, hitFrom: [2.5, 8.5], hitTo: [0, -1.5], hitPeak: 2.0 }
+          ]
+        }
+      };
+
+      const playerState = {
+        exercise: null,
+        scenario: null,
+        mode: '2d',
+        playing: true,
+        speed: 1,
+        progress: 0,
+        lastTime: 0,
+        rafId: null
+      };
+
+      let scene = null, camera = null, renderer = null;
+      let p1Mesh = null, p2Mesh = null, ballMesh = null, shadowMesh = null, trailLine = null, conesGroup = null;
+      let trailPoints = [];
+      let camTheta = 0.0, camPhi = 0.98, camRadius = 26;
+      let isOrbitDragging = false, prevOrbitX = 0, prevOrbitY = 0;
+
+      function initThreeJS() {
+        if (typeof window.THREE === 'undefined') return false;
+        if (renderer) return true;
+        try {
+          const THREE = window.THREE;
+          const container = document.getElementById('viewport-3d');
+          scene = new THREE.Scene();
+          scene.background = new THREE.Color(0x0b1220);
+
+          camera = new THREE.PerspectiveCamera(45, (container.clientWidth || 600) / (container.clientHeight || 360), 0.1, 120);
+          renderer = new THREE.WebGLRenderer({ antialias: true });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(container.clientWidth || 600, container.clientHeight || 360);
+          container.appendChild(renderer.domElement);
+
+          scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+          const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+          dirLight.position.set(12, 24, 14);
+          scene.add(dirLight);
+
+          const outerFloor = new THREE.Mesh(
+            new THREE.PlaneGeometry(24, 38),
+            new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.9 })
+          );
+          outerFloor.rotation.x = -Math.PI / 2;
+          outerFloor.position.y = -0.02;
+          scene.add(outerFloor);
+
+          const courtFloor = new THREE.Mesh(
+            new THREE.PlaneGeometry(11, 24),
+            new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.75 })
+          );
+          courtFloor.rotation.x = -Math.PI / 2;
+          scene.add(courtFloor);
+
+          const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+          const addLine = (w, h, x, z) => {
+            const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lineMat);
+            m.rotation.x = -Math.PI / 2;
+            m.position.set(x, 0.015, z);
+            scene.add(m);
+          };
+          addLine(11, 0.14, 0, -12); addLine(11, 0.14, 0, 12);
+          addLine(0.14, 24, -5.5, 0); addLine(0.14, 24, 5.5, 0);
+          addLine(0.14, 24, -4.1, 0); addLine(0.14, 24, 4.1, 0);
+          addLine(8.2, 0.12, 0, -6.4); addLine(8.2, 0.12, 0, 6.4);
+          addLine(0.12, 12.8, 0, 0);
+
+          const netMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(12.2, 0.95),
+            new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.38, side: THREE.DoubleSide })
+          );
+          netMesh.position.set(0, 0.52, 0);
+          scene.add(netMesh);
+
+          const tape = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+          tape.position.set(0, 1.0, 0);
+          scene.add(tape);
+
+          const postGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.15, 12);
+          const postMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+          [-6.1, 6.1].forEach(px => {
+            const post = new THREE.Mesh(postGeo, postMat);
+            post.position.set(px, 0.57, 0);
+            scene.add(post);
+          });
+
+          function createPlayerMesh(shirtColor) {
+            const g = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 1.15, 16), new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.5 }));
+            body.position.y = 0.65;
+            g.add(body);
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.6 }));
+            head.position.y = 1.48;
+            g.add(head);
+            const racket = new THREE.Group();
+            const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.45, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+            handle.position.y = 0.22;
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 8, 20), new THREE.MeshStandardMaterial({ color: 0xa3e635 }));
+            rim.position.y = 0.62;
+            racket.add(handle, rim);
+            racket.position.set(0.45, 0.9, -0.2);
+            racket.rotation.x = Math.PI / 3;
+            g.add(racket);
+            g.userData.racket = racket;
+            return g;
+          }
+
+          p1Mesh = createPlayerMesh(0x84cc16);
+          p2Mesh = createPlayerMesh(0xf97316);
+          scene.add(p1Mesh, p2Mesh);
+
+          conesGroup = new THREE.Group();
+          scene.add(conesGroup);
+
+          ballMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(0.18, 16, 16),
+            new THREE.MeshStandardMaterial({ color: 0xd9f99d, emissive: 0x84cc16, emissiveIntensity: 0.55 })
+          );
+          scene.add(ballMesh);
+
+          shadowMesh = new THREE.Mesh(
+            new THREE.CircleGeometry(0.25, 16),
+            new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 })
+          );
+          shadowMesh.rotation.x = -Math.PI / 2;
+          shadowMesh.position.y = 0.025;
+          scene.add(shadowMesh);
+
+          trailLine = new THREE.Line(
+            new THREE.BufferGeometry(),
+            new THREE.LineBasicMaterial({ color: 0xa3e635, transparent: true, opacity: 0.85 })
+          );
+          scene.add(trailLine);
+
+          const dom = renderer.domElement;
+          const startDrag = (x, y) => { isOrbitDragging = true; prevOrbitX = x; prevOrbitY = y; };
+          const moveDrag = (x, y) => {
+            if (!isOrbitDragging) return;
+            camTheta -= (x - prevOrbitX) * 0.01;
+            camPhi = Math.max(0.2, Math.min(1.48, camPhi - (y - prevOrbitY) * 0.008));
+            prevOrbitX = x; prevOrbitY = y;
+            updateCamera3D();
+          };
+          dom.addEventListener('mousedown', e => startDrag(e.clientX, e.clientY));
+          window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
+          window.addEventListener('mouseup', () => { isOrbitDragging = false; });
+          dom.addEventListener('touchstart', e => { if (e.touches[0]) startDrag(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+          dom.addEventListener('touchmove', e => { if (e.touches[0]) moveDrag(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+          window.addEventListener('touchend', () => { isOrbitDragging = false; });
+          dom.addEventListener('wheel', e => {
+            e.preventDefault();
+            camRadius = Math.max(12, Math.min(42, camRadius + e.deltaY * 0.02));
+            updateCamera3D();
+          }, { passive: false });
+
+          updateCamera3D();
+          return true;
+        } catch (err) {
+          console.warn('Fallback a 2D por error en Three.js:', err);
+          return false;
+        }
+      }
+
+      function updateCamera3D() {
+        if (!camera) return;
+        camera.position.x = camRadius * Math.sin(camPhi) * Math.sin(camTheta);
+        camera.position.y = camRadius * Math.cos(camPhi);
+        camera.position.z = camRadius * Math.sin(camPhi) * Math.cos(camTheta);
+        camera.lookAt(0, 0.5, 0);
+      }
+
+      function setCameraPreset(preset) {
+        if (preset === 'tv') { camTheta = 0; camPhi = 1.02; camRadius = 26; }
+        else if (preset === 'behind') { camTheta = 0.05; camPhi = 1.25; camRadius = 19; }
+        else if (preset === 'side') { camTheta = Math.PI / 2; camPhi = 1.22; camRadius = 24; }
+        else if (preset === 'top') { camTheta = 0; camPhi = 0.22; camRadius = 30; }
+        updateCamera3D();
+        document.querySelectorAll('.cam-preset-btn').forEach(b => {
+          const active = b.dataset.cam === preset;
+          b.className = active
+            ? 'cam-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900/90 text-tennisLime-400 border border-tennisLime-400/60 backdrop-blur'
+            : 'cam-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900/80 text-slate-200 border border-slate-700 hover:border-slate-500 backdrop-blur';
+        });
+      }
+
+      function rebuildCones3D(cones) {
+        if (!conesGroup || typeof window.THREE === 'undefined') return;
+        while (conesGroup.children.length) conesGroup.remove(conesGroup.children[0]);
+        const THREE = window.THREE;
+        const geo = new THREE.ConeGeometry(0.28, 0.6, 12);
+        const mat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 });
+        (cones || []).forEach(c => {
+          const m = new THREE.Mesh(geo, mat);
+          m.position.set(c.x, 0.3, c.z);
+          conesGroup.add(m);
+        });
+      }
+
+      function resize3D() {
+        const container = document.getElementById('viewport-3d');
+        if (!renderer || !camera || !container || !container.clientWidth) return;
+        camera.aspect = container.clientWidth / (container.clientHeight || 360);
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight || 360);
+      }
+
+      function evaluateScenario(scenario, progress) {
+        const steps = scenario.steps;
+        const total = steps.length;
+        const scaled = Math.min(progress * total, total - 0.0001);
+        const idx = Math.floor(scaled);
+        const localT = scaled - idx;
+        const st = steps[idx];
+        const prevSt = steps[(idx - 1 + total) % total];
+
+        const ease = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+        const pT = ease(Math.min(localT * 1.6, 1));
+        const p1x = prevSt.p1[0] + (st.p1[0] - prevSt.p1[0]) * pT;
+        const p1z = prevSt.p1[1] + (st.p1[1] - prevSt.p1[1]) * pT;
+        const p2x = prevSt.p2[0] + (st.p2[0] - prevSt.p2[0]) * pT;
+        const p2z = prevSt.p2[1] + (st.p2[1] - prevSt.p2[1]) * pT;
+
+        const isReturn = localT >= 0.5;
+        const bt = isReturn ? (localT - 0.5) * 2 : localT * 2;
+        const from = isReturn ? st.hitFrom : st.ballFrom;
+        const to = isReturn ? st.hitTo : st.ballTo;
+        const peak = isReturn ? st.hitPeak : st.peak;
+
+        const bx = from[0] + (to[0] - from[0]) * bt;
+        const bz = from[1] + (to[1] - from[1]) * bt;
+        let by;
+        if (st.volley && !isReturn) {
+          by = 1.1 + Math.sin(bt * Math.PI) * (peak - 0.8);
+        } else if (bt < 0.78) {
+          by = 0.2 + Math.sin((bt / 0.78) * Math.PI) * peak;
+        } else {
+          by = 0.2 + Math.sin(((bt - 0.78) / 0.22) * Math.PI) * (peak * 0.45);
+        }
+
+        return { idx, step: st, p1: [p1x, p1z], p2: [p2x, p2z], ball: [bx, by, bz], isReturn, bt };
+      }
+
+      function renderFrame2D(frame) {
+        const canvas = document.getElementById('canvas-2d-anim');
+        const wrap = document.getElementById('viewport-2d-wrapper');
+        if (!canvas || !wrap) return;
+        const h = Math.max(250, wrap.clientHeight - 16);
+        const w = Math.min(wrap.clientWidth - 16, h * 0.66);
+        if (canvas.width !== Math.round(w) || canvas.height !== Math.round(h)) {
+          canvas.width = Math.round(w);
+          canvas.height = Math.round(h);
+        }
+        const ctx = canvas.getContext('2d');
+        const cw = canvas.width, ch = canvas.height;
+        const toX = mx => ((mx + 7) / 14) * cw;
+        const toY = mz => ((mz + 14) / 28) * ch;
+
+        ctx.fillStyle = '#15803d';
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fillRect(toX(-5.5), toY(-12), toX(5.5) - toX(-5.5), toY(12) - toY(-12));
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(toX(-5.5), toY(-12), toX(5.5) - toX(-5.5), toY(12) - toY(-12));
+        ctx.beginPath();
+        ctx.moveTo(toX(-4.1), toY(-12)); ctx.lineTo(toX(-4.1), toY(12));
+        ctx.moveTo(toX(4.1), toY(-12)); ctx.lineTo(toX(4.1), toY(12));
+        ctx.moveTo(toX(-4.1), toY(-6.4)); ctx.lineTo(toX(4.1), toY(-6.4));
+        ctx.moveTo(toX(-4.1), toY(6.4)); ctx.lineTo(toX(4.1), toY(6.4));
+        ctx.moveTo(toX(0), toY(-6.4)); ctx.lineTo(toX(0), toY(6.4));
+        ctx.stroke();
+
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(toX(-6.2), toY(0)); ctx.lineTo(toX(6.2), toY(0)); ctx.stroke();
+        ctx.setLineDash([]);
+
+        (playerState.scenario.cones || []).forEach(c => {
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(toX(c.x), toY(c.z) - 7);
+          ctx.lineTo(toX(c.x) + 7, toY(c.z) + 6);
+          ctx.lineTo(toX(c.x) - 7, toY(c.z) + 6);
+          ctx.closePath();
+          ctx.fill();
+        });
+
+        (playerState.scenario.hoops || []).forEach(hp => {
+          ctx.strokeStyle = '#c084fc';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(toX(hp.x), toY(hp.z), 13, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+
+        const from = frame.isReturn ? frame.step.hitFrom : frame.step.ballFrom;
+        const to = frame.isReturn ? frame.step.hitTo : frame.step.ballTo;
+        ctx.strokeStyle = frame.isReturn ? 'rgba(163,230,53,0.75)' : 'rgba(56,189,248,0.7)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(toX(from[0]), toY(from[1])); ctx.lineTo(toX(to[0]), toY(to[1])); ctx.stroke();
+        ctx.setLineDash([]);
+
+        const drawPlayer = (x, z, color, label) => {
+          ctx.fillStyle = color;
+          ctx.beginPath(); ctx.arc(toX(x), toY(z), 11, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(label, toX(x), toY(z));
+        };
+        drawPlayer(frame.p2[0], frame.p2[1], '#f97316', 'E');
+        drawPlayer(frame.p1[0], frame.p1[1], '#a3e635', 'J1');
+
+        const radius = 4.5 + frame.ball[1] * 1.1;
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.beginPath(); ctx.arc(toX(frame.ball[0]) + 3, toY(frame.ball[2]) + 3, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#d9f99d';
+        ctx.beginPath(); ctx.arc(toX(frame.ball[0]), toY(frame.ball[2]), radius, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#65a30d'; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+
+      function renderFrame3D(frame) {
+        if (!renderer || !scene || typeof window.THREE === 'undefined') return;
+        p1Mesh.position.set(frame.p1[0], 0, frame.p1[1]);
+        p2Mesh.position.set(frame.p2[0], 0, frame.p2[1]);
+        if (p1Mesh.userData.racket) {
+          p1Mesh.userData.racket.rotation.z = frame.isReturn ? Math.sin(frame.bt * Math.PI) * 1.1 : 0;
+        }
+        ballMesh.position.set(frame.ball[0], frame.ball[1], frame.ball[2]);
+        shadowMesh.position.set(frame.ball[0], 0.025, frame.ball[2]);
+
+        if (frame.bt < 0.06) trailPoints = [];
+        trailPoints.push(new window.THREE.Vector3(frame.ball[0], frame.ball[1], frame.ball[2]));
+        if (trailPoints.length > 26) trailPoints.shift();
+        trailLine.geometry.setFromPoints(trailPoints);
+
+        renderer.render(scene, camera);
+      }
+
+      function animLoop(ts) {
+        if (!playerState.exercise) return;
+        if (!playerState.lastTime) playerState.lastTime = ts;
+        const dt = Math.min(0.1, (ts - playerState.lastTime) / 1000);
+        playerState.lastTime = ts;
+
+        if (playerState.playing) {
+          const durationSec = playerState.scenario.steps.length * 2.8;
+          playerState.progress = (playerState.progress + (dt * playerState.speed) / durationSec) % 1;
+          const scrubber = document.getElementById('player-scrubber');
+          if (scrubber) scrubber.value = Math.round(playerState.progress * 1000);
+        }
+
+        const frame = evaluateScenario(playerState.scenario, playerState.progress);
+        document.getElementById('player-step-badge').textContent = `FASE ${frame.idx + 1}/${playerState.scenario.steps.length}`;
+        document.getElementById('player-subtitle').textContent = frame.step.sub;
+
+        if (playerState.mode === '3d') renderFrame3D(frame);
+        else renderFrame2D(frame);
+
+        playerState.rafId = requestAnimationFrame(animLoop);
+      }
+
+      function setPlayerMode(mode) {
+        let targetMode = mode;
+        if (targetMode === '3d') {
+          const ok = initThreeJS();
+          if (!ok) {
+            targetMode = '2d';
+            showToast('Vista 3D no disponible, usando modo 2D');
+          }
+        }
+        playerState.mode = targetMode;
+        const is3D = targetMode === '3d';
+        document.getElementById('viewport-3d-wrapper').classList.toggle('hidden', !is3D);
+        document.getElementById('viewport-2d-wrapper').classList.toggle('hidden', is3D);
+        document.getElementById('btn-mode-3d').className = is3D
+          ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-tennisLime-400 text-slate-950 transition'
+          : 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition';
+        document.getElementById('btn-mode-2d').className = !is3D
+          ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-tennisLime-400 text-slate-950 transition'
+          : 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition';
+
+        if (is3D) {
+          rebuildCones3D(playerState.scenario.cones);
+          setTimeout(resize3D, 30);
+        }
+      }
+
+      function openExercisePlayer(exId) {
+        const ex = state.exercises.find(x => x.id === exId);
+        if (!ex) return;
+        playerState.exercise = ex;
+        playerState.scenario = SCENARIOS[ex.animKey] || SCENARIOS.cubo_basico;
+        playerState.progress = 0;
+        playerState.playing = true;
+        playerState.lastTime = 0;
+        trailPoints = [];
+
+        document.getElementById('player-title').textContent = ex.title;
+        document.getElementById('player-cat-badge').textContent = ex.category;
+        document.getElementById('player-badge-3d').classList.toggle('hidden', !ex.has3D);
+        document.getElementById('player-mode-switch').classList.toggle('hidden', !ex.has3D);
+        document.getElementById('player-meta-level').textContent = `🎯 ${ex.level}`;
+        document.getElementById('player-meta-dur').textContent = `⏱ ${ex.duration}`;
+        document.getElementById('player-meta-players').textContent = `👥 ${ex.players}`;
+        document.getElementById('player-objectives').textContent = ex.objectives || 'Mejorar técnica, coordinación y dinámica en pista.';
+        document.getElementById('player-desc').textContent = ex.desc;
+        document.getElementById('player-tips').innerHTML = (ex.tips || []).map(t => `<li class="flex items-start gap-1.5"><span class="text-tennisLime-400 font-bold">✓</span><span>${escapeHtml(t)}</span></li>`).join('');
+
+        const vWrap = document.getElementById('player-variants-wrap');
+        if (ex.variants) {
+          vWrap.classList.remove('hidden');
+          document.getElementById('player-variants').textContent = ex.variants;
+        } else {
+          vWrap.classList.add('hidden');
+        }
+
+        const extWrap = document.getElementById('player-ext-video-wrap');
+        if (ex.video) {
+          extWrap.classList.remove('hidden');
+          document.getElementById('player-ext-video').href = ex.video;
+        } else {
+          extWrap.classList.add('hidden');
+        }
+
+        document.getElementById('btn-play-pause').textContent = '⏸ Pausa';
+        openModal('modal-player');
+        setPlayerMode(ex.has3D ? '3d' : '2d');
+        if (ex.has3D) setCameraPreset('tv');
+
+        if (playerState.rafId) cancelAnimationFrame(playerState.rafId);
+        playerState.rafId = requestAnimationFrame(animLoop);
+      }
+
+      // ---------------------------------------------------------
+      // PESTAÑA 3: REGISTRO DIARIO
+      // ---------------------------------------------------------
+      function initRegistroDate() {
+        const today = new Date();
+        const dateInp = document.getElementById('reg-date');
+        if (dateInp) dateInp.value = today.toISOString().split('T')[0];
+        const dMap = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+        const daySel = document.getElementById('reg-day');
+        if (daySel && DAYS.includes(dMap[today.getDay()])) daySel.value = dMap[today.getDay()];
+      }
+
+      function populateRegGroups() {
+        const daySel = document.getElementById('reg-day');
+        const grpSel = document.getElementById('reg-group');
+        if (!daySel || !grpSel) return;
+        const list = state.groups.filter(g => g.day === daySel.value);
+        grpSel.innerHTML = list.map(g => `<option value="${g.id}">${escapeHtml(g.time)} — ${escapeHtml(g.name)}</option>`).join('');
+        renderRegAttendance();
+      }
+
+      function renderRegAttendance() {
+        const grpSel = document.getElementById('reg-group');
+        const cont = document.getElementById('reg-attendance-list');
+        if (!grpSel || !cont) return;
+        const g = state.groups.find(x => x.id === grpSel.value);
+        if (!g || !g.students || g.students.length === 0) {
+          cont.innerHTML = `<span class="text-xs text-slate-400 italic">Añade alumnos a este grupo en "Horarios y Grupos" para pasar lista.</span>`;
+          return;
+        }
+        cont.innerHTML = g.students.map(st => `
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" class="att-checkbox rounded text-courtBlue-600" value="${escapeHtml(st.name)}" checked />
+            <span>${escapeHtml(st.name)}</span>
+          </label>
+        `).join('');
+      }
+
+      function renderRegExercisesPicker() {
+        const cont = document.getElementById('reg-exercises-picker');
+        if (!cont) return;
+        const sInp = document.getElementById('reg-ex-search');
+        const q = sInp ? sInp.value.trim().toLowerCase() : '';
+        const list = state.exercises.filter(ex => !q || ex.title.toLowerCase().includes(q) || ex.category.toLowerCase().includes(q));
+        cont.innerHTML = list.map(ex => {
+          const sel = state.selectedRegExercises.includes(ex.title);
+          return `<button type="button" data-pick-ex="${escapeHtml(ex.title)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
+            sel ? 'bg-courtBlue-600 text-white border-courtBlue-600' : 'bg-white text-slate-600 border-slate-200 hover:border-courtBlue-400'
+          }">${escapeHtml(ex.title)}</button>`;
+        }).join('');
+        cont.querySelectorAll('[data-pick-ex]').forEach(b => b.addEventListener('click', () => {
+          const t = b.dataset.pickEx;
+          state.selectedRegExercises = state.selectedRegExercises.includes(t)
+            ? state.selectedRegExercises.filter(x => x !== t)
+            : [...state.selectedRegExercises, t];
+          renderRegExercisesPicker();
+        }));
+      }
+
+      function renderSessionsHistory() {
+        const fDay = document.getElementById('hist-filter-day').value;
+        const fMon = document.getElementById('hist-filter-monitor').value;
+        const fQ = document.getElementById('hist-filter-search').value.trim().toLowerCase();
+        const filtered = state.sessions.filter(s => {
+          if (fDay !== 'Todos' && s.day !== fDay) return false;
+          if (fMon !== 'Todos' && s.monitor !== fMon) return false;
+          if (fQ && !s.groupLabel.toLowerCase().includes(fQ) && !s.objective.toLowerCase().includes(fQ)) return false;
+          return true;
+        });
+        document.getElementById('sessions-count-badge').textContent = `${filtered.length} sesiones`;
+        const cont = document.getElementById('sessions-history-list');
+        if (filtered.length === 0) {
+          cont.innerHTML = `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">No hay sesiones registradas aún.</div>`;
+          return;
+        }
+        cont.innerHTML = filtered.map(s => `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap gap-1.5 text-xs">
+                  <span class="px-2 py-0.5 rounded-md bg-courtBlue-50 text-courtBlue-800 font-bold">${escapeHtml(s.day)} · ${escapeHtml(s.date)}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold">${escapeHtml(s.monitor)}</span>
+                  ${s.court ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-semibold">${escapeHtml(s.court)}</span>` : ''}
+                </div>
+                <h3 class="text-sm font-extrabold text-slate-900 mt-1">${escapeHtml(s.groupLabel)}</h3>
+              </div>
+              <div class="flex gap-1">
+                <button type="button" data-dup-ses="${s.id}" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-courtBlue-50 text-slate-700">Duplicar</button>
+                <button type="button" data-del-ses="${s.id}" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-red-50 hover:bg-red-100 text-red-600">Borrar</button>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm font-bold text-slate-800">🎯 ${escapeHtml(s.objective)}</p>
+            ${s.attendees && s.attendees.length ? `<p class="text-xs text-slate-600"><strong>Asistencia (${s.attendees.length}):</strong> ${s.attendees.map(escapeHtml).join(', ')}</p>` : ''}
+            ${s.exercises && s.exercises.length ? `<div class="flex flex-wrap gap-1">${s.exercises.map(ex => `<span class="px-2 py-0.5 rounded-md bg-lime-100 text-lime-900 text-[11px] font-bold">${escapeHtml(ex)}</span>`).join('')}</div>` : ''}
+            ${s.notes ? `<p class="text-xs text-slate-500 bg-slate-50 p-2 rounded-xl">${escapeHtml(s.notes)}</p>` : ''}
+          </div>
+        `).join('');
+
+        cont.querySelectorAll('[data-del-ses]').forEach(b => b.addEventListener('click', () => {
+          state.sessions = state.sessions.filter(x => x.id !== b.dataset.delSes);
+          saveState();
+          renderSessionsHistory();
+          showToast('Sesión eliminada');
+        }));
+        cont.querySelectorAll('[data-dup-ses]').forEach(b => b.addEventListener('click', () => {
+          const s = state.sessions.find(x => x.id === b.dataset.dupSes);
+          if (!s) return;
+          document.getElementById('reg-day').value = s.day;
+          populateRegGroups();
+          document.getElementById('reg-group').value = s.groupId;
+          renderRegAttendance();
+          document.getElementById('reg-monitor').value = s.monitor;
+          if (s.court) document.getElementById('reg-court').value = s.court;
+          document.getElementById('reg-objective').value = s.objective;
+          document.getElementById('reg-notes').value = s.notes || '';
+          state.selectedRegExercises = [...(s.exercises || [])];
+          renderRegExercisesPicker();
+          showToast('Sesión cargada en formulario');
+        }));
+      }
+
+      // ---------------------------------------------------------
+      // PESTAÑA 4: PIZARRA TÁCTICA
+      // ---------------------------------------------------------
+      const board = { tool: 'move', tokens: [], arrows: [], dragging: null, arrowStart: null, curPt: null };
+      let bCanvas = null, bCtx = null;
+
+      function resizeTacticalBoard() {
+        if (!bCanvas || !bCanvas.parentElement) return;
+        const parentW = bCanvas.parentElement.clientWidth || 420;
+        bCanvas.width = Math.round(parentW);
+        bCanvas.height = Math.round(parentW * 1.48);
+        drawTacticalBoard();
+      }
+
+      function drawTacticalBoard() {
+        if (!bCanvas || !bCtx) return;
+        const w = bCanvas.width, h = bCanvas.height;
+        const sx = x => x * w, sy = y => y * h;
+
+        bCtx.fillStyle = '#15803d'; bCtx.fillRect(0, 0, w, h);
+        bCtx.fillStyle = '#1d4ed8'; bCtx.fillRect(sx(0.11), sy(0.07), sx(0.78), sy(0.86));
+        bCtx.strokeStyle = '#ffffff'; bCtx.lineWidth = 2;
+        bCtx.strokeRect(sx(0.11), sy(0.07), sx(0.78), sy(0.86));
+        bCtx.beginPath();
+        bCtx.moveTo(sx(0.20), sy(0.07)); bCtx.lineTo(sx(0.20), sy(0.93));
+        bCtx.moveTo(sx(0.80), sy(0.07)); bCtx.lineTo(sx(0.80), sy(0.93));
+        bCtx.moveTo(sx(0.20), sy(0.27)); bCtx.lineTo(sx(0.80), sy(0.27));
+        bCtx.moveTo(sx(0.20), sy(0.73)); bCtx.lineTo(sx(0.80), sy(0.73));
+        bCtx.moveTo(sx(0.50), sy(0.27)); bCtx.lineTo(sx(0.50), sy(0.73));
+        bCtx.stroke();
+
+        bCtx.strokeStyle = '#e2e8f0'; bCtx.lineWidth = 3.5; bCtx.setLineDash([6, 4]);
+        bCtx.beginPath(); bCtx.moveTo(sx(0.06), sy(0.50)); bCtx.lineTo(sx(0.94), sy(0.50)); bCtx.stroke();
+        bCtx.setLineDash([]);
+
+        const drawArrow = (a) => {
+          const x1 = sx(a.x1), y1 = sy(a.y1), x2 = sx(a.x2), y2 = sy(a.y2);
+          const color = a.type === 'ball' ? '#38bdf8' : '#facc15';
+          bCtx.strokeStyle = color; bCtx.fillStyle = color; bCtx.lineWidth = 3;
+          if (a.type === 'run') bCtx.setLineDash([7, 5]);
+          bCtx.beginPath(); bCtx.moveTo(x1, y1); bCtx.lineTo(x2, y2); bCtx.stroke();
+          bCtx.setLineDash([]);
+          const ang = Math.atan2(y2 - y1, x2 - x1);
+          bCtx.beginPath();
+          bCtx.moveTo(x2, y2);
+          bCtx.lineTo(x2 - 11 * Math.cos(ang - 0.45), y2 - 11 * Math.sin(ang - 0.45));
+          bCtx.lineTo(x2 - 11 * Math.cos(ang + 0.45), y2 - 11 * Math.sin(ang + 0.45));
+          bCtx.closePath(); bCtx.fill();
+        };
+        board.arrows.forEach(drawArrow);
+        if (board.arrowStart && board.curPt) {
+          drawArrow({ type: board.tool, x1: board.arrowStart.x, y1: board.arrowStart.y, x2: board.curPt.x, y2: board.curPt.y });
+        }
+
+        board.tokens.forEach(t => {
+          const tx = sx(t.x), ty = sy(t.y);
+          if (t.type === 'cone') {
+            bCtx.fillStyle = '#f97316';
+            bCtx.beginPath(); bCtx.moveTo(tx, ty - 11); bCtx.lineTo(tx + 10, ty + 9); bCtx.lineTo(tx - 10, ty + 9); bCtx.closePath(); bCtx.fill();
+            bCtx.strokeStyle = '#fff'; bCtx.lineWidth = 1.5; bCtx.stroke();
+          } else if (t.type === 'hoop') {
+            bCtx.strokeStyle = '#c084fc'; bCtx.lineWidth = 4;
+            bCtx.beginPath(); bCtx.arc(tx, ty, 16, 0, Math.PI * 2); bCtx.stroke();
+          } else {
+            bCtx.fillStyle = t.type === 'coach' ? '#f97316' : '#a3e635';
+            bCtx.beginPath(); bCtx.arc(tx, ty, 15, 0, Math.PI * 2); bCtx.fill();
+            bCtx.strokeStyle = '#ffffff'; bCtx.lineWidth = 2.5; bCtx.stroke();
+            bCtx.fillStyle = '#0f172a'; bCtx.font = 'bold 11px Inter'; bCtx.textAlign = 'center'; bCtx.textBaseline = 'middle';
+            bCtx.fillText(t.label, tx, ty);
+          }
+        });
+      }
+
+      function getBoardNormPt(e) {
+        const rect = bCanvas.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: Math.max(0.04, Math.min(0.96, (cx - rect.left) / rect.width)),
+          y: Math.max(0.04, Math.min(0.96, (cy - rect.top) / rect.height))
+        };
+      }
+
+      function loadPreset1() {
+        board.tokens = [
+          { type: 'coach', label: 'E', x: 0.50, y: 0.16 },
+          { type: 'player', label: 'J1', x: 0.50, y: 0.88 },
+          { type: 'cone', label: '', x: 0.26, y: 0.14 },
+          { type: 'cone', label: '', x: 0.74, y: 0.14 }
+        ];
+        board.arrows = [
+          { type: 'ball', x1: 0.50, y1: 0.18, x2: 0.68, y2: 0.85 },
+          { type: 'run', x1: 0.50, y1: 0.88, x2: 0.68, y2: 0.88 },
+          { type: 'ball', x1: 0.68, y1: 0.84, x2: 0.28, y2: 0.16 }
+        ];
+        drawTacticalBoard();
+      }
+
+      function loadPreset2() {
+        board.tokens = [
+          { type: 'coach', label: 'E', x: 0.50, y: 0.15 },
+          { type: 'player', label: 'J1', x: 0.50, y: 0.86 },
+          { type: 'cone', label: '', x: 0.74, y: 0.15 }
+        ];
+        board.arrows = [
+          { type: 'ball', x1: 0.50, y1: 0.18, x2: 0.62, y2: 0.68 },
+          { type: 'run', x1: 0.50, y1: 0.85, x2: 0.62, y2: 0.70 },
+          { type: 'ball', x1: 0.62, y1: 0.68, x2: 0.72, y2: 0.18 },
+          { type: 'run', x1: 0.62, y1: 0.68, x2: 0.54, y2: 0.56 }
+        ];
+        drawTacticalBoard();
+      }
+
+      // ---------------------------------------------------------
+      // INICIALIZACIÓN SEGURA EN DOMContentLoaded
+      // ---------------------------------------------------------
+      document.addEventListener('DOMContentLoaded', () => {
+        try {
+          loadState();
+
+          // Pestañas
+          document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+          });
+
+          // Cerrar modales genéricos
+          document.querySelectorAll('[data-close-modal]').forEach(btn => {
+            btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+          });
+
+          // Exportar / Importar / Restablecer
+          document.getElementById('btn-export-json').addEventListener('click', () => {
+            const dataStr = JSON.stringify({
+              app: 'CourtPlan',
+              exportedAt: new Date().toISOString(),
+              groups: state.groups,
+              sessions: state.sessions,
+              exercises: state.exercises
+            }, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `courtplan-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Copia de seguridad JSON descargada');
+          });
+
+          document.getElementById('input-import-json').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              try {
+                const parsed = JSON.parse(ev.target.result);
+                if (Array.isArray(parsed.groups)) state.groups = parsed.groups;
+                if (Array.isArray(parsed.sessions)) state.sessions = parsed.sessions;
+                if (Array.isArray(parsed.exercises)) state.exercises = parsed.exercises;
+                saveState();
+                renderSchedule();
+                renderExercises();
+                renderSessionsHistory();
+                populateRegGroups();
+                showToast('Copia de seguridad importada');
+              } catch (err) {
+                showToast('Archivo JSON no válido', 'error');
+              }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+          });
+
+          document.getElementById('btn-reset-factory').addEventListener('click', () => openModal('modal-reset-confirm'));
+          document.getElementById('btn-confirm-reset-factory').addEventListener('click', () => {
+            try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+            state.groups = deepCopy(DEFAULT_GROUPS);
+            state.sessions = [];
+            state.exercises = deepCopy(DEFAULT_EXERCISES);
+            saveState();
+            renderSchedule();
+            renderExercises();
+            renderSessionsHistory();
+            populateRegGroups();
+            closeModal('modal-reset-confirm');
+            showToast('Datos restablecidos de fábrica');
+          });
+
+          // Cuadrante monitores
+          document.getElementById('toggle-monitors-card').addEventListener('click', () => {
+            const body = document.getElementById('monitors-detail-body');
+            const chev = document.getElementById('monitors-chevron');
+            const hidden = body.classList.toggle('hidden');
+            chev.textContent = hidden ? 'Ver detalle ▾' : 'Ocultar ▴';
+          });
+
+          // Buscador horarios
+          const schedSearch = document.getElementById('global-schedule-search');
+          const clearSchedSearch = document.getElementById('clear-schedule-search');
+          schedSearch.addEventListener('input', e => {
+            state.scheduleSearch = e.target.value;
+            clearSchedSearch.classList.toggle('hidden', !state.scheduleSearch);
+            renderSchedule();
+          });
+          clearSchedSearch.addEventListener('click', () => {
+            state.scheduleSearch = '';
+            schedSearch.value = '';
+            clearSchedSearch.classList.add('hidden');
+            renderSchedule();
+          });
+
+          // Modales Horarios y Grupos
+          document.getElementById('btn-open-new-group').addEventListener('click', () => openEditGroupModal(null));
+          document.getElementById('btn-save-student-note').addEventListener('click', () => {
+            const g = state.groups.find(x => x.id === state.noteTargetGroupId);
+            if (g && g.students[state.noteTargetStudentIdx]) {
+              g.students[state.noteTargetStudentIdx].note = document.getElementById('student-note-input').value.trim();
+              saveState();
+              renderSchedule();
+              showToast('Nota guardada');
+            }
+            closeModal('modal-student-note');
+          });
+
+          document.getElementById('btn-confirm-copy-students').addEventListener('click', () => {
+            const srcId = document.getElementById('copy-source-select').value;
+            if (!srcId) return showToast('Selecciona un grupo origen', 'error');
+            const src = state.groups.find(x => x.id === srcId);
+            const dst = state.groups.find(x => x.id === state.copyTargetGroupId);
+            if (!src || !dst) return;
+            if (document.getElementById('copy-replace-check').checked) {
+              dst.students = deepCopy(src.students);
+            } else {
+              if (!Array.isArray(dst.students)) dst.students = [];
+              src.students.forEach(st => {
+                if (!dst.students.some(t => t.name.toLowerCase() === st.name.toLowerCase())) dst.students.push({ ...st });
+              });
+            }
+            saveState();
+            renderSchedule();
+            closeModal('modal-copy-students');
+            showToast('Alumnos copiados');
+          });
+
+          document.getElementById('group-edit-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-group-id').value;
+            const cap = document.getElementById('edit-group-capacity').value;
+            const payload = {
+              day: document.getElementById('edit-group-day').value,
+              time: document.getElementById('edit-group-time').value.trim(),
+              name: document.getElementById('edit-group-name').value.trim(),
+              monitors: document.getElementById('edit-group-monitors').value.trim(),
+              court: document.getElementById('edit-group-court').value.trim(),
+              level: document.getElementById('edit-group-level').value.trim(),
+              capacity: cap ? Number(cap) : null,
+              dynamics: document.getElementById('edit-group-dynamics').value.trim()
+            };
+            if (id) {
+              const idx = state.groups.findIndex(x => x.id === id);
+              if (idx !== -1) state.groups[idx] = { ...state.groups[idx], ...payload };
+              showToast('Grupo actualizado');
+            } else {
+              state.groups.push({ id: 'grp-' + Date.now(), ...payload, students: [] });
+              state.activeDay = payload.day;
+              showToast('Grupo creado');
+            }
+            saveState();
+            renderSchedule();
+            closeModal('modal-edit-group');
+          });
+
+          document.getElementById('btn-delete-group').addEventListener('click', () => {
+            const id = document.getElementById('edit-group-id').value;
+            state.groups = state.groups.filter(x => x.id !== id);
+            saveState();
+            renderSchedule();
+            closeModal('modal-edit-group');
+            showToast('Grupo eliminado');
+          });
+
+          // Biblioteca
+          document.getElementById('btn-filter-3d-only').addEventListener('click', () => {
+            state.exOnly3D = !state.exOnly3D;
+            renderExercises();
+          });
+          document.getElementById('exercise-level-filter').addEventListener('change', renderExercises);
+          document.getElementById('exercise-search').addEventListener('input', renderExercises);
+          document.getElementById('btn-open-new-exercise').addEventListener('click', () => openModal('modal-new-exercise'));
+
+          document.getElementById('new-exercise-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            state.exercises.unshift({
+              id: 'ex-' + Date.now(),
+              has3D: false,
+              animKey: document.getElementById('ex-template').value,
+              title: document.getElementById('ex-title').value.trim(),
+              category: document.getElementById('ex-category').value,
+              level: document.getElementById('ex-level').value,
+              duration: document.getElementById('ex-duration').value.trim(),
+              players: document.getElementById('ex-players').value.trim(),
+              video: document.getElementById('ex-video').value.trim(),
+              objectives: document.getElementById('ex-objectives').value.trim() || 'Mejorar técnica y dinámica en pista.',
+              desc: document.getElementById('ex-desc').value.trim(),
+              tips: ['Mantén buena colocación de pies.', 'Controla la dirección y profundidad de cada golpe.'],
+              variants: document.getElementById('ex-variants').value.trim()
+            });
+            saveState();
+            renderExercises();
+            renderRegExercisesPicker();
+            e.target.reset();
+            closeModal('modal-new-exercise');
+            showToast('Ejercicio añadido a la biblioteca');
+          });
+
+          // Controles Reproductor 2D / 3D
+          document.getElementById('btn-close-player').addEventListener('click', () => {
+            closeModal('modal-player');
+            if (playerState.rafId) cancelAnimationFrame(playerState.rafId);
+            playerState.rafId = null;
+            playerState.exercise = null;
+          });
+          document.getElementById('btn-mode-3d').addEventListener('click', () => setPlayerMode('3d'));
+          document.getElementById('btn-mode-2d').addEventListener('click', () => setPlayerMode('2d'));
+          document.getElementById('btn-play-pause').addEventListener('click', () => {
+            playerState.playing = !playerState.playing;
+            document.getElementById('btn-play-pause').textContent = playerState.playing ? '⏸ Pausa' : '▶ Reproducir';
+          });
+          document.getElementById('btn-restart-anim').addEventListener('click', () => {
+            playerState.progress = 0;
+            trailPoints = [];
+          });
+          document.getElementById('player-scrubber').addEventListener('input', (e) => {
+            playerState.progress = Number(e.target.value) / 1000;
+            trailPoints = [];
+          });
+          document.querySelectorAll('.speed-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              playerState.speed = Number(btn.dataset.speed);
+              document.querySelectorAll('.speed-btn').forEach(b => {
+                b.className = Number(b.dataset.speed) === playerState.speed
+                  ? 'speed-btn px-2 py-1 rounded-lg text-xs font-bold bg-courtBlue-600 text-white'
+                  : 'speed-btn px-2 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300';
+              });
+            });
+          });
+          document.querySelectorAll('.cam-preset-btn').forEach(b => b.addEventListener('click', () => setCameraPreset(b.dataset.cam)));
+          document.getElementById('btn-3d-zoom-in').addEventListener('click', () => { camRadius = Math.max(12, camRadius - 3); updateCamera3D(); });
+          document.getElementById('btn-3d-zoom-out').addEventListener('click', () => { camRadius = Math.min(42, camRadius + 3); updateCamera3D(); });
+
+          // Registro Diario
+          document.getElementById('reg-day').addEventListener('change', populateRegGroups);
+          document.getElementById('reg-group').addEventListener('change', renderRegAttendance);
+          document.getElementById('reg-ex-search').addEventListener('input', renderRegExercisesPicker);
+          document.getElementById('btn-att-all').addEventListener('click', () => document.querySelectorAll('.att-checkbox').forEach(c => { c.checked = true; }));
+          document.getElementById('btn-att-none').addEventListener('click', () => document.querySelectorAll('.att-checkbox').forEach(c => { c.checked = false; }));
+          ['hist-filter-day', 'hist-filter-monitor', 'hist-filter-search'].forEach(id => {
+            document.getElementById(id).addEventListener('input', renderSessionsHistory);
+          });
+
+          document.getElementById('session-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const gid = document.getElementById('reg-group').value;
+            const g = state.groups.find(x => x.id === gid);
+            const attendees = Array.from(document.querySelectorAll('.att-checkbox:checked')).map(c => c.value);
+            state.sessions.unshift({
+              id: 'ses-' + Date.now(),
+              date: document.getElementById('reg-date').value,
+              day: document.getElementById('reg-day').value,
+              groupId: gid,
+              groupLabel: g ? `${g.time} — ${g.name}` : 'Grupo',
+              monitor: document.getElementById('reg-monitor').value,
+              court: document.getElementById('reg-court').value,
+              attendees,
+              objective: document.getElementById('reg-objective').value.trim(),
+              exercises: [...state.selectedRegExercises],
+              notes: document.getElementById('reg-notes').value.trim()
+            });
+            saveState();
+            renderSessionsHistory();
+            document.getElementById('reg-objective').value = '';
+            document.getElementById('reg-notes').value = '';
+            state.selectedRegExercises = [];
+            renderRegExercisesPicker();
+            showToast('Sesión registrada');
+          });
+
+          // Pizarra Táctica
+          bCanvas = document.getElementById('tactical-board-canvas');
+          bCtx = bCanvas.getContext('2d');
+
+          const onBoardDown = (e) => {
+            e.preventDefault();
+            const pt = getBoardNormPt(e);
+            if (board.tool === 'move') {
+              board.dragging = board.tokens.find(t => Math.hypot(t.x - pt.x, t.y - pt.y) < 0.06) || null;
+            } else {
+              board.arrowStart = pt;
+              board.curPt = pt;
+            }
+          };
+          const onBoardMove = (e) => {
+            if (!board.dragging && !board.arrowStart) return;
+            e.preventDefault();
+            const pt = getBoardNormPt(e);
+            if (board.dragging) { board.dragging.x = pt.x; board.dragging.y = pt.y; }
+            else { board.curPt = pt; }
+            drawTacticalBoard();
+          };
+          const onBoardUp = () => {
+            if (board.arrowStart && board.curPt && Math.hypot(board.curPt.x - board.arrowStart.x, board.curPt.y - board.arrowStart.y) > 0.03) {
+              board.arrows.push({ type: board.tool, x1: board.arrowStart.x, y1: board.arrowStart.y, x2: board.curPt.x, y2: board.curPt.y });
+            }
+            board.dragging = null;
+            board.arrowStart = null;
+            board.curPt = null;
+            drawTacticalBoard();
+          };
+
+          bCanvas.addEventListener('mousedown', onBoardDown);
+          window.addEventListener('mousemove', onBoardMove);
+          window.addEventListener('mouseup', onBoardUp);
+          bCanvas.addEventListener('touchstart', onBoardDown, { passive: false });
+          bCanvas.addEventListener('touchmove', onBoardMove, { passive: false });
+          window.addEventListener('touchend', onBoardUp);
+
+          document.querySelectorAll('.board-tool-btn').forEach(b => b.addEventListener('click', () => {
+            board.tool = b.dataset.tool;
+            document.querySelectorAll('.board-tool-btn').forEach(x => {
+              x.className = x.dataset.tool === board.tool
+                ? 'board-tool-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white transition'
+                : 'board-tool-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+            });
+          }));
+          document.getElementById('btn-add-player').addEventListener('click', () => {
+            const n = board.tokens.filter(t => t.type === 'player').length + 1;
+            board.tokens.push({ type: 'player', label: 'J' + n, x: 0.5, y: 0.8 });
+            drawTacticalBoard();
+          });
+          document.getElementById('btn-add-coach').addEventListener('click', () => { board.tokens.push({ type: 'coach', label: 'E', x: 0.5, y: 0.18 }); drawTacticalBoard(); });
+          document.getElementById('btn-add-cone').addEventListener('click', () => { board.tokens.push({ type: 'cone', label: '', x: 0.25, y: 0.18 }); drawTacticalBoard(); });
+          document.getElementById('btn-add-hoop').addEventListener('click', () => { board.tokens.push({ type: 'hoop', label: '', x: 0.5, y: 0.35 }); drawTacticalBoard(); });
+          document.getElementById('btn-undo-arrow').addEventListener('click', () => { board.arrows.pop(); drawTacticalBoard(); });
+          document.getElementById('btn-clear-arrows').addEventListener('click', () => { board.arrows = []; drawTacticalBoard(); });
+          document.getElementById('btn-clear-board').addEventListener('click', () => { board.tokens = []; board.arrows = []; drawTacticalBoard(); });
+          document.getElementById('preset-invertida').addEventListener('click', loadPreset1);
+          document.getElementById('preset-volea').addEventListener('click', loadPreset2);
+
+          window.addEventListener('resize', () => {
+            if (state.activeTab === 'pizarra') resizeTacticalBoard();
+            if (playerState.exercise && playerState.mode === '3d') resize3D();
+          });
+
+          // Render inicial
+          renderMonitorsCard();
+          renderSchedule();
+          renderExercises();
+          initRegistroDate();
+          populateRegGroups();
+          renderRegExercisesPicker();
+          renderSessionsHistory();
+          loadPreset1();
+        } catch (err) {
+          console.error('Error iniciando CourtPlan:', err);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
